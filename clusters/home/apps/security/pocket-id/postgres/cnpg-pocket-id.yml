@@ -15,7 +15,7 @@ spec:
       archive_timeout: "300s"
   storage:
     storageClass: sunbeam-nfs-csi
-    size: 1Gi
+    size: 4Gi
   backup:
     retentionPolicy: 30d
     barmanObjectStore:
