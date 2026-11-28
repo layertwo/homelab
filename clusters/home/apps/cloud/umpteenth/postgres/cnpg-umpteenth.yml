@@ -9,6 +9,10 @@ spec:
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   imageName: ghcr.io/cloudnative-pg/postgresql:18
+  postgresql:
+    parameters:
+      # Archive WAL even while idle, so PITR recovery point stays current.
+      archive_timeout: "300s"
   storage:
     storageClass: sunbeam-nfs-csi
     size: 8Gi

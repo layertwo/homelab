@@ -35,13 +35,38 @@ CloudNative PG is configured to back up PostgreSQL databases to Cloudflare R2. T
 #### Configuration
 
 - **Bucket**: layertwo-dev-cloudnativepg
-- **Schedule**: Varies by database
-- **Retention**: Varies by database
+- **Schedule**: Daily base backup (`@daily`) plus continuous WAL archiving (`archive_timeout: 300s`)
+- **Retention**: 30 days
 - **WAL Archiving**: Enabled for point-in-time recovery
+- **Credentials**: `secrets-cloudnativepg-r2` in each database's namespace (CNPG has no cross-namespace secret refs)
+
+Each cluster is configured in its own `cnpg-*.yml` (`spec.backup`) and has a `backup.yml`
+holding a `ScheduledBackup`. Backups land in `s3://layertwo-dev-cloudnativepg/<serverName>/`.
 
 #### Backed Up Databases
 
-- Immich and Umpteenth (the only CloudNative PG clusters currently configured with a `barmanObjectStore` backup target; other CNPG clusters in the cluster — pocket-id, vaultwarden, forgejo, bazarr, prowlarr, radarr, sonarr, cloudtak, gatus, tududi, tunnels, nextcloud — are not currently backed up to R2)
+| Cluster | Namespace | `serverName` |
+|---|---|---|
+| `cnpg-cloudtak` | tak | cloudtak |
+| `cnpg-forgejo` | forgejo | forgejo |
+| `cnpg-gatus` | monitoring | gatus |
+| `cnpg-immich` | immich | immich |
+| `cnpg-nextcloud` | nextcloud | nextcloud |
+| `cnpg-pocket-id` | pocket-id | pocket-id |
+| `cnpg-bazarr` | mediabox | bazarr |
+| `cnpg-prowlarr` | mediabox | prowlarr |
+| `cnpg-radarr` | mediabox | radarr |
+| `cnpg-sonarr` | mediabox | sonarr |
+| `cnpg-tududi` | tududi | tududi |
+| `cnpg-tunnels` | tunnels | tunnels |
+| `cnpg-umpteenth` | umpteenth | umpteenth |
+| `cnpg-vaultwarden` | vaultwarden | vaultwarden |
+
+#### Upstream deprecation
+
+The in-tree `barmanObjectStore` method is deprecated and is removed in CloudNativePG 1.32.
+The operator runs 1.30.2 today; moving past 1.31 requires installing the Barman Cloud Plugin
+and switching each cluster to the plugin backup method.
 
 ## Backup Storage
 

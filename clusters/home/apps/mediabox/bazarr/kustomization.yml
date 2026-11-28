@@ -5,3 +5,4 @@ resources:
   - cnpg-bazarr.yml
   - release.yml
   - ingressroute.yml
+  - backup.yml

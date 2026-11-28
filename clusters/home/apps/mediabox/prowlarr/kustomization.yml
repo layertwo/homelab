@@ -5,3 +5,4 @@ resources:
   - cnpg-prowlarr.yml
   - release.yml
   - ingressroute.yml
+  - backup.yml
