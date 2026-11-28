@@ -31,19 +31,25 @@ spec:
       encryptionKey:
         existingSecret: secrets-umpteenth-encryption
 
-    # One replica: a run lives on the replica that executes it, so HA only buys
-    # "schedules keep firing while a node drains". Not worth the moving parts here.
-    replicaCount: 1
+    # Replicas share the queue through Postgres, so schedules fire once and any
+    # replica serves any page. A drained replica still fails its in-flight runs.
+    replicaCount: 2
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
 
-    # Blobs live in Postgres, so the bundled database is the only copy of the
-    # learned playbooks, scripts and run artifacts. No R2 backup yet: move to
-    # CNPG + barman when the state is worth keeping (docs/backup-strategy.md).
+    # Blobs live in Postgres, so the CNPG cluster is the only copy of the
+    # learned playbooks, scripts and run artifacts; it backs up to R2 nightly.
     fileStorage:
       backend: database
     postgresql:
-      persistence:
-        storageClass: sunbeam-nfs-csi
-        size: 8Gi
+      enabled: false
+    # CNPG's app secret; a transaction-mode pooler would break its LISTEN and
+    # the session lock it takes to migrate, so point at the rw Service directly.
+    database:
+      existingSecret: cnpg-umpteenth-app
+      existingSecretKey: uri
 
     sandbox:
       namespace: umpteenth-jobs
