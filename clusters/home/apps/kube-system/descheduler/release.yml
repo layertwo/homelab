@@ -34,10 +34,8 @@ spec:
               args:
                 evictFailedBarePods: true
                 evictLocalStoragePods: true
-                # false since LowNodeUtilization was added: that plugin evicts on
-                # utilization alone, which would make system-critical pods fair game
-                # for a purely cosmetic rebalance. The constraint-violation plugins
-                # never matched them anyway, so nothing is lost.
+                # LowNodeUtilization evicts on utilization alone, so this would make
+                # kube-system pods fair game for a cosmetic rebalance.
                 evictSystemCriticalPods: false
                 nodeFit: true
             - name: RemovePodsViolatingInterPodAntiAffinity
@@ -51,16 +49,8 @@ spec:
                 constraints:
                   - DoNotSchedule
                   - ScheduleAnyway
-            # Spreads load onto under-used nodes. Without this the descheduler only
-            # evicts constraint *violations*, so an empty new node stays empty — it
-            # violates nothing. Percentages are of each node's own allocatable, which
-            # matters here: node-nv1 has 12 CPU vs 4 on node1-3.
-            #
-            # A node must be under EVERY `thresholds` value to receive pods, and over
-            # ANY `targetThresholds` value to shed them. Nodes in between are left alone.
-            #
-            # Utilization is measured from pod *requests*, not live usage — so a node
-            # can read as full while idle if its pods over-request.
+            # Without this the descheduler only evicts constraint violations, so an empty
+            # node stays empty. % of each node's allocatable, read from requests not usage.
             - name: LowNodeUtilization
               args:
                 thresholds:
@@ -71,9 +61,8 @@ spec:
                   cpu: 60
                   memory: 70
                   pods: 60
-                # The first run evicted 34 pods at once and took Forgejo down; RWO volumes
-                # cannot all detach and reattach simultaneously. Rebalance over several
-                # cycles instead — same end state, no storm.
+                # Spread the rebalance: one run evicted 34 pods and took Forgejo down,
+                # since RWO volumes cannot all detach and reattach at once.
                 evictionLimits:
                   node: 3
           plugins:

@@ -22,12 +22,8 @@ import urllib.request
 TRUENAS_HOST = os.environ.get("TRUENAS_HOST", "sunbeam.layertwo.dev")
 API_KEY = os.environ["TRUENAS_API_KEY"]
 
-# The exact set of hosts allowed to mount cluster NFS shares. Shares are reconciled
-# TO this list: missing entries are added, stale ones removed. Keep in sync with
-# `nfs.shareAllowedHosts` in clusters/home/apps/kube-system/democratic-csi/release.yml
-#
-# 172.31.0.40 / .41 were removed 2026-08-23 — those hosts no longer exist, and leaving
-# them would hand mount access to whatever DHCP assigns those addresses next.
+# Hosts allowed to mount cluster NFS shares; shares are reconciled TO this list, so a stale IP
+# here hands access to whatever DHCP assigns it next. Keep in sync with nfs.shareAllowedHosts.
 NODE_IPS = [
     "172.31.0.10",  # node1
     "172.31.0.11",  # node2

@@ -38,9 +38,8 @@ spec:
       update: 1
       podSecurityContext:
         fsGroup: 33
-        # Default `Always` recursively chowns the whole (28k-file, NFS-backed)
-        # html tree on every pod start — and the cron job runs every 5 min, so it
-        # redoes it constantly. Only change ownership if the volume root differs.
+        # Default `Always` chowns the 28k-file NFS html tree on every pod start, and the cron
+        # job runs every 5 min. Only chown if the volume root differs.
         fsGroupChangePolicy: OnRootMismatch
       trustedDomains:
         - cloud.layertwo.dev
@@ -68,9 +67,8 @@ spec:
               name: secrets-nextcloud-oidc
               key: client-secret
 
-      # TrueNAS media tree, read-write so Nextcloud can also upload (game ISOs).
-      # Movies/TV are the same tree Sonarr/Radarr/Jellyfin mount directly, so
-      # writes there desync those libraries. Surfaced as External Storage below.
+      # TrueNAS media tree, writable so Nextcloud can upload ISOs. Movies/TV are the same tree
+      # the arrs and Jellyfin mount directly, so writes there desync those libraries.
       extraVolumes:
         - name: truenas-media
           nfs:
