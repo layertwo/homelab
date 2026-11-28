@@ -112,6 +112,47 @@ spec:
               requests:
                 memory: 256Mi
                 cpu: 250m
+        initContainers:
+          # qBittorrent has no env or CLI flag for seeding limits, so pin them in
+          # qBittorrent.conf before the daemon starts. 14 days is Radarr's floor for
+          # "removes completed downloads" (it warns under that), and removing the
+          # files too is what stops abandoned download dirs piling up.
+          seed-policy:
+            image:
+              repository: ghcr.io/home-operations/busybox
+              tag: 1.37.0
+            command:
+              - /bin/sh
+              - -c
+            args:
+              - |
+                set -eu
+                conf=/config/qBittorrent/qBittorrent.conf
+                # First start: let qBittorrent create its own defaults, then the
+                # next pod picks this up.
+                [ -f "$conf" ] || exit 0
+                grep -qxF '[BitTorrent]' "$conf" || printf '\n[BitTorrent]\n' >> "$conf"
+                awk '
+                  /^\[BitTorrent\]$/ {
+                    print
+                    print "Session\\GlobalMaxSeedingMinutes=20160"
+                    print "Session\\ShareLimitAction=RemoveWithContent"
+                    inbt = 1
+                    next
+                  }
+                  /^\[/ { inbt = 0 }
+                  inbt && /^Session\\(GlobalMaxSeedingMinutes|ShareLimitAction)=/ { next }
+                  { print }
+                ' "$conf" > "$conf.new"
+                mv "$conf.new" "$conf"
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsGroup: 568
+              runAsNonRoot: true
+              runAsUser: 568
+              capabilities:
+                drop: ["ALL"]
     defaultPodOptions:
       dnsConfig:
         nameservers:
@@ -141,6 +182,8 @@ spec:
         advancedMounts:
           main:
             qbittorrent:
+              - path: /config
+            seed-policy:
               - path: /config
       gluetun-config:
         enabled: true
