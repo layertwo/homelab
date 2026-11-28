@@ -5,3 +5,4 @@ resources:
   - cnpg-sonarr.yml
   - release.yml
   - ingressroute.yml
+  - backup.yml

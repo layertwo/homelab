@@ -5,7 +5,7 @@ Nextcloud (`nextcloud/helm` chart), exposed at `cloud.layertwo.dev` on the **ext
 - **Files** live in Garage (`garage-truenas.garage.svc.cluster.local:30188`, bucket `nextcloud`) as S3 *primary* storage — not on a PVC.
 - **Identity** is Pocket ID via the `user_oidc` app, so logins still create real Nextcloud users. The local
   admin account is the break-glass path.
-- **State** is CNPG `cnpg-nextcloud` (2 instances) + a standalone Valkey (cache + file locking).
+- **State** is CNPG `cnpg-nextcloud` (2 instances, daily backup to R2) + a standalone Valkey (cache + file locking).
 
 ## Before the first sync
 
@@ -140,13 +140,10 @@ forward-only — `rollback` would loop forever on a failed upgrade.
   `NetworkPolicy` is the usual mitigation, but this cluster runs the default K3S flannel CNI with no
   policy engine, so NetworkPolicies are not enforced here — adding one would be inert. Revisit if a
   policy-enforcing CNI is adopted.
-- **CNPG backups.** `cnpg-nextcloud` has no `spec.backup`; see "The gap to close first" below.
 
-## The gap to close first
+## Backups
 
-`cnpg-nextcloud` has **no `spec.backup`**, and neither does anything else except Immich. With S3 primary storage
-the database *is* the index to every file in Garage — losing it orphans the whole bucket. Adding a
-`barmanObjectStore` (copy `immich/postgres/secrets-cloudnativepg-r2.sops.yml` into this namespace, then mirror
-`cnpg-immich.yml`'s `spec.backup` and add a `ScheduledBackup`) is the single highest-value follow-up. Do it before
-putting real data in, not after: a no-op archiver is harmless, but deploying `spec.backup` with bad credentials
-does fill the WAL volume.
+With S3 primary storage the database *is* the index to every file in Garage, so `cnpg-nextcloud` archives WAL and
+takes a daily base backup to `s3://layertwo-dev-cloudnativepg/nextcloud/` (30d retention). Credentials live in
+`postgres/secrets-cloudnativepg-r2.sops.yml`; see [backup-strategy.md](../../../../../docs/backup-strategy.md).
+

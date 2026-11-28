@@ -5,3 +5,4 @@ resources:
   - cnpg-radarr.yml
   - release.yml
   - ingressroute.yml
+  - backup.yml

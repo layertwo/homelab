@@ -13,3 +13,4 @@ resources:
   - namespace.yml
   - middleware.yml
   - secrets-oidc.sops.yml
+  - secrets-cloudnativepg-r2.sops.yml

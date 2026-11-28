@@ -58,13 +58,13 @@ The VolSync operator is installed in the cluster, but it is not currently wired 
 
 ### CloudNative PG Backups
 
-CloudNative PG can back up PostgreSQL databases to Cloudflare R2 storage via `barmanObjectStore`, but this is only configured for one cluster today.
+Every CloudNative PG cluster backs up to Cloudflare R2 via `barmanObjectStore` with a `ScheduledBackup`.
 
 #### Configuration
 
 - **Bucket**: layertwo-dev-cloudnativepg
-- **Configured clusters**: `cnpg-immich` only (30d retention)
-- All other CNPG clusters (vaultwarden, forgejo, prowlarr, radarr, sonarr, bazarr, pocket-id, cloudtak, gatus) have no backup configuration
+- **Configured clusters**: all of them (`cnpg-immich`, `cnpg-umpteenth`, `cnpg-vaultwarden`, `cnpg-pocket-id`, `cnpg-forgejo`, `cnpg-nextcloud`, `cnpg-cloudtak`, `cnpg-tududi`, `cnpg-gatus`, `cnpg-tunnels`, `cnpg-sonarr`, `cnpg-radarr`, `cnpg-bazarr`, `cnpg-prowlarr`) — daily base backup, 30d retention
+- Details: [backup-strategy.md](backup-strategy.md)
 
 ## Storage Considerations
 
