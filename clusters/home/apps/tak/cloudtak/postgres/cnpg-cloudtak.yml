@@ -14,8 +14,8 @@ spec:
       postInitApplicationSQL:
         - CREATE EXTENSION IF NOT EXISTS postgis CASCADE;
   storage:
-    storageClass: sunbeam-iscsi-csi
+    storageClass: sunbeam-nfs-csi
     size: 4Gi
   walStorage:
-    storageClass: sunbeam-iscsi-csi
-    size: 10Gi
+    storageClass: sunbeam-nfs-csi
+    size: 20Gi
