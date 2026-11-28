@@ -40,7 +40,8 @@ spec:
           fsType: nfs
         mountOptions:
           - noatime
-          - nfsvers=4
+          # v4.0 has no sessions/slotting, so a single mount serialises I/O.
+          - nfsvers=4.1
         secrets:
           provisioner-secret: null
           controller-publish-secret: null
@@ -93,7 +94,7 @@ spec:
           # provisioned. v1.9.5 is the stable HTTP-API driver that supports 25.10.
           tag: v1.9.5
         enabled: true
-        logLevel: debug
+        logLevel: info
       csiProxy:
         image:
           registry: ghcr.io/democratic-csi/csi-grpc-proxy
