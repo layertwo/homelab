@@ -11,6 +11,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.15
   postgresql:
     parameters:
+      wal_compression: zstd
       # Archive WAL even while idle, so PITR recovery point stays current.
       archive_timeout: "300s"
   storage:

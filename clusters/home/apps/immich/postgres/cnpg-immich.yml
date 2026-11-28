@@ -13,6 +13,7 @@ spec:
     shared_preload_libraries:
       - "vchord.so"
     parameters:
+      wal_compression: zstd
       # WAL management parameters to prevent disk space issues
       wal_keep_size: "1GB"
       max_wal_size: "2GB"

@@ -11,6 +11,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.15
   postgresql:
     parameters:
+      wal_compression: zstd
       wal_keep_size: "1GB"
       max_wal_size: "2GB"
       checkpoint_completion_target: "0.9"
