@@ -15,6 +15,7 @@ spec:
         - CREATE EXTENSION IF NOT EXISTS postgis CASCADE;
   postgresql:
     parameters:
+      wal_compression: zstd
       # Archive WAL even while idle, so PITR recovery point stays current.
       archive_timeout: "300s"
   storage:
