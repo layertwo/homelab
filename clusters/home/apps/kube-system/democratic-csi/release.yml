@@ -69,10 +69,8 @@ spec:
         nfs:
           shareHost: 172.31.0.9
           shareAlldirs: false
-          # Stamped onto each NFS export at volume-creation time ONLY — editing this
-          # does not touch existing shares. After adding a node here, backfill with
-          # bootstrap/fix-nfs-share-hosts.py or the new node cannot mount old volumes.
-          # .40/.41 removed 2026-08-23: those hosts no longer exist.
+          # Stamped onto an NFS export only at creation time. After adding a node here,
+          # backfill with bootstrap/fix-nfs-share-hosts.py or it cannot mount old volumes.
           shareAllowedHosts:
             - 172.31.0.10
             - 172.31.0.11
@@ -88,10 +86,8 @@ spec:
       driver:
         image:
           registry: ghcr.io/democratic-csi/democratic-csi
-          # Pin OFF the moving `next` tag. As of 2026-10 `next` is the WebSocket
-          # rewrite that refuses TrueNAS <26 ("driver is only available with
-          # TrueNAS version >=26"), so on TrueNAS 25.10 no new NFS volume can be
-          # provisioned. v1.9.5 is the stable HTTP-API driver that supports 25.10.
+          # Pinned off `next`: as of 2026-10 it is the WebSocket rewrite, which refuses
+          # TrueNAS <26. v1.9.5 is the stable HTTP-API driver that supports 25.10.
           tag: v1.9.5
         enabled: true
         logLevel: info

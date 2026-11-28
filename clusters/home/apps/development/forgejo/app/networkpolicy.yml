@@ -1,10 +1,6 @@
 ---
-# Default deny all ingress/egress, then allow only what Forgejo needs:
-# - Ingress from Traefik (HTTP)
-# - Ingress from anywhere on SSH LoadBalancer port
-# - Egress to CNPG postgres (5432)
-# - Egress to kube-dns (53)
-# - Egress to OIDC provider and external services (HTTPS)
+# Default deny, then allow only: Traefik -> HTTP, anywhere -> SSH LoadBalancer, and egress to
+# Postgres 5432, kube-dns 53, and HTTPS for OIDC and external services.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -12,9 +12,8 @@ spec:
     name: letsencrypt-prod-dns
     kind: ClusterIssuer
 ---
-# Every SSH tunnel is published at this one host, so this is a single name rather than the
-# wildcard it replaced. One level below tunnels.layertwo.dev like the sites, and Cloudflare's
-# free certificate covers neither, so it is issued over DNS-01 too.
+# One name, not a wildcard: every SSH tunnel is published at this host, and Cloudflare's free
+# certificate does not cover one level below layertwo.dev, so it is issued over DNS-01 too.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

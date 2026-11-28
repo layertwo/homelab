@@ -28,9 +28,8 @@ spec:
     podAnnotations:
       reloader.stakater.com/auto: "true"
 
-    # gpu.enabled is deliberately off: it would add a nvidia.com/gpu resource limit,
-    # and this cluster runs no device plugin. The card is reached via runtimeClassName
-    # plus NVIDIA_VISIBLE_DEVICES, the same way jellyfin does it.
+    # gpu.enabled is off: it would add a nvidia.com/gpu limit and no device plugin runs here.
+    # The card is reached via runtimeClassName plus NVIDIA_VISIBLE_DEVICES.
     runtimeClassName: nvidia
     ollama:
       gpu:
@@ -51,18 +50,15 @@ spec:
         value: 5m
       - name: OLLAMA_FLASH_ATTENTION
         value: "1"
-      # Qwen3.5 head_dim is 256, so KV costs 128 KiB/token at f16 and ollama
-      # auto-sizes to 4096. q8_0 halves it; 16384 then fits in ~1 GiB.
-      # q8_0 requires flash attention above.
+      # Qwen3.5 head_dim is 256, so KV costs 128 KiB/token at f16 and ollama auto-sizes to
+      # 4096. q8_0 halves it and fits 16384 in ~1 GiB.
       - name: OLLAMA_KV_CACHE_TYPE
         value: q8_0
       - name: OLLAMA_CONTEXT_LENGTH
         value: "16384"
 
-    # local-path (NVMe) over NFS: 2.4 GB/s vs 47 MB/s, so a cold model load is
-    # seconds instead of 2m14s. Weights are re-downloadable, and the GPU
-    # nodeSelector already pins this pod to node-nv1, so node-local costs nothing.
-    # Not backed up by design. local-path does not enforce the size request.
+    # local-path NVMe (2.4 GB/s) over NFS (47 MB/s): cold loads take seconds, not 2m14s.
+    # Weights are re-downloadable and the nodeSelector pins this pod to node-nv1.
     persistentVolume:
       enabled: true
       size: 60Gi

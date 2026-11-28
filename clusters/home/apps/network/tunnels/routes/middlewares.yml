@@ -29,9 +29,8 @@ spec:
         ClientSecret: "urn:k8s:secret:secrets-tunnels-oidc:clientSecret"
         UsePkce: true
       Scopes: ["openid", "profile", "groups"]
-      # Not __Host-: with PKCE, plugin v0.21.0 sets its CodeVerifier cookie on Path=/oidc/callback,
-      # which browsers reject for __Host- names (login then fails). Switch back once the plugin
-      # keeps the verifier in the OIDC state (merged upstream in #283, unreleased).
+      # Not __Host-: the plugin sets its PKCE cookie on Path=/oidc/callback, which browsers
+      # reject for __Host- names. Revisit when it keeps the verifier in the OIDC state.
       CookieNamePrefix: "__Secure-tunnels"
       Authorization:
         # Without this the groups are checked once at login and cached while tokens renew silently
@@ -102,9 +101,8 @@ spec:
     sourceCriterion:
       requestHost: true
 ---
-# The ssh route serves every tunnel from one host, so the host-keyed pair above would be a
-# single bucket for all of them. These are the same limits with no sourceCriterion, which
-# Traefik resolves to the client address: one bucket per visitor rather than one for everyone.
+# No sourceCriterion: every tunnel shares this host, so a host-keyed bucket would be shared
+# by all of them. Traefik falls back to the client address — one bucket per visitor.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

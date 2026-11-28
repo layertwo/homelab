@@ -25,9 +25,8 @@ spec:
 
     app:
       url: https://umpteenth.layertwo.dev
-      # The chart would generate a key into its own Secret, which no backup
-      # covers. This is that same key, moved into SOPS: losing it makes every
-      # stored provider key, MCP login and session unreadable.
+      # The chart's own generated key lives in a Secret no backup covers; this is that key
+      # moved into SOPS. Losing it makes every provider key and session unreadable.
       encryptionKey:
         existingSecret: secrets-umpteenth-encryption
 
@@ -63,9 +62,8 @@ spec:
       # "Unrestricted network" bypasses the egress proxy and reaches the LAN,
       # the MetalLB VIPs and TrueNAS. Jobs opt in per job, not by default.
       allowUnrestrictedNetwork: false
-      # No registry, so jobs that build their own image from a Dockerfile fail
-      # with "the active sandbox adapter cannot build job images". Deliberate:
-      # rootless BuildKit wants hostUsers=false and unconfined seccomp/AppArmor.
+      # No registry, so jobs that build their own image fail. Deliberate: rootless BuildKit
+      # wants hostUsers=false and unconfined seccomp/AppArmor.
       buildkit:
         enabled: false
 
