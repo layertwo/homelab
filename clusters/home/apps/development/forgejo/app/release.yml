@@ -33,10 +33,8 @@ spec:
 
     persistence:
       enabled: true
-      storageClass: sunbeam-iscsi-csi
-      accessModes:
-        - ReadWriteOnce
-      size: 256Gi
+      create: false
+      claimName: gitea-shared-storage-nfs
 
     gitea:
       podAnnotations:
