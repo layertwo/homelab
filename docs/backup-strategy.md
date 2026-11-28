@@ -41,7 +41,7 @@ CloudNative PG is configured to back up PostgreSQL databases to Cloudflare R2. T
 
 #### Backed Up Databases
 
-- Immich (the only CloudNative PG cluster currently configured with a `barmanObjectStore` backup target; other CNPG clusters in the cluster — pocket-id, vaultwarden, forgejo, bazarr, prowlarr, radarr, sonarr, cloudtak, gatus — are not currently backed up to R2)
+- Immich and Umpteenth (the only CloudNative PG clusters currently configured with a `barmanObjectStore` backup target; other CNPG clusters in the cluster — pocket-id, vaultwarden, forgejo, bazarr, prowlarr, radarr, sonarr, cloudtak, gatus, tududi, tunnels, nextcloud — are not currently backed up to R2)
 
 ## Backup Storage
 
