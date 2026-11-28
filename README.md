@@ -52,7 +52,6 @@ The network is managed by:
 
 Storage is provided by:
 - **Democratic CSI**: Connects to a TrueNAS server (sunbeam.layertwo.dev) for NFS storage (`sunbeam-nfs-csi`, RWX capable)
-- **HPE CSI**: Connects to the same TrueNAS server over iSCSI for block storage (`sunbeam-iscsi-csi`, RWO)
 
 ### Backup Strategy
 
@@ -70,7 +69,6 @@ Backups are stored in Cloudflare R2 (S3-compatible storage) with dedicated bucke
 - **SOPS**: Secrets management with encryption
 - **VolSync**: Persistent volume backup and restore
 - **Democratic CSI**: CSI driver for TrueNAS NFS storage
-- **HPE CSI**: CSI driver for TrueNAS iSCSI block storage
 - **System Upgrade Controller**: Manages K3S upgrades
 
 ### Networking Components
@@ -83,7 +81,6 @@ Backups are stored in Cloudflare R2 (S3-compatible storage) with dedicated bucke
 ### Storage Components
 
 - **Democratic CSI**: CSI driver for TrueNAS NFS storage
-- **HPE CSI**: CSI driver for TrueNAS iSCSI block storage
 - **CloudNative PG**: PostgreSQL operator
 
 ### Security Components

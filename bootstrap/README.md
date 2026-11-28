@@ -87,16 +87,13 @@ A joining node needs these or storage/networking silently misbehaves:
   democratic-csi chart is **not** sufficient: that list is stamped onto each export at
   volume-creation time and never revisited, so it only affects volumes created afterwards.
   This is the single most likely thing to bite when adding a node.
-- `open-iscsi` + `multipath-tools` installed, with a **unique** `/etc/iscsi/initiatorname.iscsi`
-- its IQN added to the TrueNAS Initiator Groups via `fix-iscsi-initiator-groups.py`, or
-  `sunbeam-iscsi-csi` volumes cannot attach
 - `location=home` label, or `metallb-speaker` skips it
 - an entry in `clusters/home/apps/kube-system/coredns/coredns-custom.yml`
 - nothing in the cluster may hardcode a NIC name — node NICs differ (`eno1` vs `enp5s0`)
 
 Verify storage actually works before declaring the node done — schedule a throwaway pod
-pinned to it with one `sunbeam-nfs-csi` and one `sunbeam-iscsi-csi` PVC. A CSI DaemonSet pod
-going `Ready` proves only that the driver registered, not that any volume can mount.
+pinned to it with a `sunbeam-nfs-csi` PVC. A CSI DaemonSet pod going `Ready` proves only that
+the driver registered, not that any volume can mount.
 
 #### Gotcha: `kubectl apply` on a Flux-managed object silently merges
 
@@ -123,5 +120,4 @@ reconciles until rolled back.
 
 ### Other utilities
 
-- `fix-iscsi-initiator-groups.py` — re-adds current node IQNs to TrueNAS iSCSI Initiator Groups still scoped to a stale, pre-fix IQN after a node rebuild. Dry-run by default; pass `--apply` to write changes.
 - `kubectl-node_shell` — a `kubectl` plugin (`kubectl node-shell <node>`) for getting an interactive shell on a node.
