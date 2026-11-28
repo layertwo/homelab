@@ -30,7 +30,7 @@ Self-hosted infrastructure for:
 - **Cluster**: K3S — 3 server nodes (`node1`–`node3`, 172.31.0.10–.12) plus a GPU worker (`node-nv1`, 172.31.0.18). Control-plane VIP `172.31.0.19` (kube-vip). `traefik` and `servicelb` are disabled at install; MetalLB replaces klipper-lb.
 - **GitOps**: Flux CD syncs branch `mainline`. HelmReleases plus Kustomize; secrets are SOPS-encrypted.
 - **Networking**: MetalLB (internal 172.31.0.20–.29, external 172.31.0.30–.39), two Traefik instances (internal/external), ExternalDNS (Cloudflare + UniFi), and a custom CoreDNS `layertwo.dev` zone.
-- **Storage**: Democratic CSI → TrueNAS NFS (`sunbeam-nfs-csi`, RWX, default); HPE CSI → TrueNAS iSCSI (`sunbeam-iscsi-csi`, RWO); K3s `local-path` (Ollama models). **No Longhorn.**
+- **Storage**: Democratic CSI → TrueNAS NFS (`sunbeam-nfs-csi`, RWX, default); K3s `local-path` (Ollama models). **No Longhorn.**
 - **Backups**: Cloudflare R2 (S3-compatible) via VolSync (restic) and CloudNative PG (barman).
 - **Security**: SOPS + age for secrets; cert-manager (Let's Encrypt DNS-01 via Cloudflare) for TLS; Pocket ID for OIDC/SSO.
 
@@ -97,7 +97,7 @@ clusters/home/apps/<namespace>/
 | `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker) |
 | `home/` | Thin passthrough (Service + IngressRoute) to an external Home Assistant host |
 | `immich/` | Immich app (+ CUDA machine-learning), Postgres, Valkey, VolSync |
-| `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller, TrueNAS iSCSI CSP |
+| `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller |
 | `mediabox/` | Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent (Gluetun sidecar), Jellyfin (GPU), FlareSolverr, Recyclarr (+ per-app Postgres) |
 | `monitoring/` | Gatus (+ Postgres) and Goldilocks (VPA recommendations) |
 | `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), Tunnels |
@@ -209,7 +209,7 @@ Single-component applications:
 - **CloudNative PG**: PostgreSQL operator (backs most apps; those needing it back up to R2 via barman)
 - **Valkey**: Redis-compatible cache
 - **MongoDB** and **ScyllaDB** operators (deployed)
-- **Democratic CSI** (TrueNAS NFS), **HPE CSI** (TrueNAS iSCSI), **VolSync** (PVC backup)
+- **Democratic CSI** (TrueNAS NFS), **VolSync** (PVC backup)
 - **Garage**: S3-compatible object storage (external TrueNAS app)
 
 #### Networking
@@ -293,4 +293,4 @@ kubectl describe helmrelease -n <namespace> <name>
 - **Secrets are always SOPS-encrypted.** Committing plaintext secrets is a bug.
 - **Flux owns cluster objects.** Prefer editing git and reconciling over `kubectl apply`; see `bootstrap/README.md` for why a client-side apply silently merges stale map keys. Prefer `helm rollback` over hand-patching a Deployment.
 - **Renovate pins some images by digest** in HelmReleases; expect `# renovate:` annotations beside image refs.
-- **Adding/rebuilding a node:** follow the checklist in `bootstrap/README.md` (NFS export hosts, iSCSI IQNs, CoreDNS entry, `location=home` label) or storage/networking silently misbehaves.
+- **Adding/rebuilding a node:** follow the checklist in `bootstrap/README.md` (NFS export hosts, CoreDNS entry, `location=home` label) or storage/networking silently misbehaves.
