@@ -7,6 +7,14 @@ metadata:
 spec:
   interval: 15m
   timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
   chart:
     spec:
       chart: vaultwarden
