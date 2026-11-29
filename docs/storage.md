@@ -58,7 +58,7 @@ The VolSync operator is installed in the cluster, but it is not currently wired 
 
 ### CloudNative PG Backups
 
-Every CloudNative PG cluster backs up to Cloudflare R2 via `barmanObjectStore` with a `ScheduledBackup`.
+Every CloudNative PG cluster backs up to Cloudflare R2 through the Barman Cloud plugin, with a `ScheduledBackup`.
 
 #### Configuration
 
