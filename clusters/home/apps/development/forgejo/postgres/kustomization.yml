@@ -5,3 +5,4 @@ resources:
   - cnpg-forgejo.yml
   - secrets-cloudnativepg-r2.sops.yml
   - backup.yml
+  - objectstore.yml

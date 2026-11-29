@@ -5,3 +5,4 @@ resources:
   - cnpg-pocket-id.yml
   - secrets-cloudnativepg-r2.sops.yml
   - backup.yml
+  - objectstore.yml
