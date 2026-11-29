@@ -4,6 +4,14 @@ metadata:
   name: truenas-nfs
   namespace: democratic-csi
 spec:
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
   chart:
     spec:
       chart: democratic-csi

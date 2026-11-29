@@ -5,6 +5,14 @@ metadata:
   name: flaresolverr
   namespace: mediabox
 spec:
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
   interval: 5m
   chart:
     spec:
