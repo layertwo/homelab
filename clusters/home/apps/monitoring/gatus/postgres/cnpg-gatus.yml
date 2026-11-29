@@ -15,9 +15,14 @@ spec:
       wal_compression: zstd
       # Archive WAL even while idle, so PITR recovery point stays current.
       archive_timeout: "300s"
+      # Cap standby slot retention: an invalidated replica beats a full 1Gi primary.
+      max_slot_wal_keep_size: "512MB"
   storage:
     storageClass: sunbeam-nfs-csi
     size: 1Gi
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

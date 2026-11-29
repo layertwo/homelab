@@ -14,9 +14,14 @@ spec:
       wal_compression: zstd
       # Archive WAL even while idle, so PITR recovery point stays current.
       archive_timeout: "300s"
+      # Cap standby slot retention: an invalidated replica beats a full 8Gi primary.
+      max_slot_wal_keep_size: "512MB"
   storage:
     storageClass: sunbeam-nfs-csi
     size: 8Gi
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
   bootstrap:
     initdb:
       database: umpteenth
