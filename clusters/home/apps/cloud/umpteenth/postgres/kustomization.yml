@@ -5,3 +5,4 @@ resources:
   - secrets-cloudnativepg-r2.sops.yml
   - cnpg-umpteenth.yml
   - backup.yml
+  - objectstore.yml
