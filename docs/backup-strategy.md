@@ -39,9 +39,12 @@ CloudNative PG is configured to back up PostgreSQL databases to Cloudflare R2. T
 - **Retention**: 30 days
 - **WAL Archiving**: Enabled for point-in-time recovery
 - **Credentials**: `secrets-cloudnativepg-r2` in each database's namespace (CNPG has no cross-namespace secret refs)
+- **Plugin**: `plugin-barman-cloud` (chart 0.9.0, plugin v0.16.0) running beside the operator in `default`
 
-Each cluster is configured in its own `cnpg-*.yml` (`spec.backup`) and has a `backup.yml`
-holding a `ScheduledBackup`. Backups land in `s3://layertwo-dev-cloudnativepg/<serverName>/`.
+Each cluster carries a `plugins` entry with `isWALArchiver: true` pointing at the `cloudnativepg-r2`
+`ObjectStore` in its namespace, and a `backup.yml` holding the `ScheduledBackup` (`method: plugin`).
+Backups land in `s3://layertwo-dev-cloudnativepg/<serverName>/`, where `serverName` is the cluster's
+short name.
 
 #### Backed Up Databases
 
@@ -61,12 +64,6 @@ holding a `ScheduledBackup`. Backups land in `s3://layertwo-dev-cloudnativepg/<s
 | `cnpg-tunnels` | tunnels | tunnels |
 | `cnpg-umpteenth` | umpteenth | umpteenth |
 | `cnpg-vaultwarden` | vaultwarden | vaultwarden |
-
-#### Upstream deprecation
-
-The in-tree `barmanObjectStore` method is deprecated and is removed in CloudNativePG 1.32.
-The operator runs 1.30.2 today; moving past 1.31 requires installing the Barman Cloud Plugin
-and switching each cluster to the plugin backup method.
 
 ## Backup Storage
 
