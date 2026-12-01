@@ -1,6 +1,14 @@
 # S3-backed homelab observability
 
-Status: draft for approval. Implementation must wait for approval.
+**Superseded:** the user selected the smaller NFS-backed Victoria stack on
+2026-12-01. See [the replacement design](2026-12-01-nfs-observability-design.md).
+This document records the rejected S3-primary approach and is not an
+implementation specification.
+
+Status: draft; recent-data durability decision unresolved. Implementation must
+wait for approval. Persistent `local-path` volumes are ruled out. The user
+previously migrated away from iSCSI because it was unstable on these nodes;
+do not reintroduce it.
 
 ## Intent and agreed direction
 
@@ -133,8 +141,13 @@ device forwarding itself is a documented rollout step, not a host mutation.
 
 ### Prometheus and Thanos
 
-Prometheus uses a `local-path` PVC, not the default NFS storage class. Enable a
-Thanos sidecar that uploads completed two-hour blocks to Garage. Disable
+Prometheus must not use `local-path`, iSCSI, or the default NFS storage class.
+No approved persistent-storage option remains for its recent TSDB/WAL data.
+Before implementation, agree either to disposable recent-data storage and its
+explicit data-loss window, or to an architecture/requirement change that
+provides supported durability. Do not silently make this trade-off. Uploaded
+history remains queryable from S3 through Thanos regardless of this decision.
+Enable a Thanos sidecar that uploads completed two-hour blocks to Garage. Disable
 Prometheus block compaction as required by Thanos and retain enough recent
 blocks for interrupted uploads (6-hour starting retention, disk-size bounded).
 
@@ -161,13 +174,20 @@ multipart upload, and deletion/compaction behavior; advertised S3 compatibility
 alone is not an acceptance test.
 
 S3 is authoritative for uploaded history, not an instantaneous destination for
-every sample. Local WAL/recent blocks protect data before upload. Loss of a
-node's local disk can lose not-yet-uploaded data, and local-path volumes bind
-their workloads to that node. Initial local storage budgets are Prometheus
-10Gi (8Gi retention-size cap), Loki 10Gi, and Thanos Compactor 20Gi; set bounded
-ephemeral caches and adjust from measured usage. These are starting budgets,
-not measured capacity guarantees. Stop and report insufficient node disk space
-rather than silently reverting to NFS or ephemeral WAL storage.
+every sample. Durable WAL/recent blocks would protect data before upload, but
+neither `local-path` nor iSCSI is acceptable. Disposable buffers would let
+single writers restart on another node without persistent-volume attachment;
+the cost is losing not-yet-uploaded data. For Prometheus/Thanos this can include
+the current two-hour block, and longer when uploads fail. Loki can lose logs
+not yet flushed to S3. Neither this loss window nor replicated ingestion
+buffers have been approved. Resolve the trade-off before choosing volumes.
+
+Thanos Compactor may use bounded disposable working space (starting at 20Gi),
+as may Store Gateway caches; this is temporary node-local data, not persistent
+node-bound storage or the sole copy of uploaded history. These budgets are
+not measured capacity guarantees. Stop and report insufficient capacity rather
+than silently using NFS, `local-path`, iSCSI, or ephemeral storage for data
+whose durability has been promised.
 
 Garage's own replication is independent of application replicas. Garage and
 the small Grafana database currently depend on TrueNAS, so multiple application
@@ -187,8 +207,10 @@ telemetry history. SOPS secrets and Grafana DB backups follow existing policy.
 - Update `docs/monitoring.md` with operations, retention, ingestion examples,
   storage boundaries, credentials setup, and failure/recovery behavior. Update
   the root overview only where its monitoring description becomes outdated.
-- Preserve unrelated untracked files and current applications. No cluster-wide
-  storage, routing, or identity-provider reconfiguration.
+- Preserve unrelated untracked files and current applications. The existing
+  NFS storage configuration stays untouched. Do not add an iSCSI driver or
+  reconfigure the nodes/TrueNAS for iSCSI. No unrelated routing or
+  identity-provider reconfiguration.
 
 ## Validation and rollout
 
@@ -211,8 +233,9 @@ telemetry history. SOPS secrets and Grafana DB backups follow existing policy.
 7. Confirm Prometheus targets and dashboards, S3 metric block upload, and Store
    Gateway queries for uploaded data (distinguishing them from recent sidecar
    queries). Verify Loki objects and retention/compaction configuration.
-8. Test ordinary pod restarts without losing uploaded history; document that
-   permanent local-disk loss and TrueNAS failure have different consequences.
+8. Test ordinary pod restarts without losing uploaded history. Test the agreed
+   recent-data durability and recovery behavior during node failure; document
+   the pause/loss window and that TrueNAS failure is not covered.
 
 Local preparation is possible now. The current shell has Helm and kubectl but
 no working Kubernetes configuration (`kubectl` attempts localhost:8080), and no
@@ -232,8 +255,9 @@ the architecture, security boundary, or data-loss behavior above.
 - [x] Explore repository and compare approaches.
 - [x] User selects S3-backed Grafana/Loki/Prometheus/Thanos approach.
 - [x] Write proposed design and explicit defaults.
-- [x] Independent builder check and resolve material questions (no blocking
-  questions; capacity, Garage compatibility, credentials, and network checks
-  remain explicit rollout gates).
+- [ ] Resolve recent-data durability, then recheck the revised design. The
+  earlier frontend design review found no blocking questions; capacity,
+  Garage compatibility, credentials, and network checks remain explicit
+  rollout gates.
 - [ ] User approves this design.
 - [ ] Write implementation plan; then implement and verify.
