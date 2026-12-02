@@ -1,9 +1,8 @@
 # NFS-backed homelab observability
 
-Status: draft for review and user approval. The user has selected this
-architecture and the NFS-primary/S3-backup trade-off, not yet approved the
-detailed defaults below. No implementation or live changes are authorized
-by this draft alone.
+Status: approved by the user on 2026-12-02 ("ok, go build it"). Implementation
+is authorized; live rollout remains subject to the access, credential, and
+validation gates below. Hard-node-failure tests require separate approval.
 
 Replaces [the S3-primary proposal](2026-12-01-s3-observability-design.md).
 The [OpenObserve investigation](../../research/2026-12-01-openobserve-feasibility.md)
@@ -226,8 +225,9 @@ distinction, authentication boundaries, and failure limitations. No unrelated
 application changes, storage-class modifications, node reconfiguration, or
 new public endpoints. Preserve unrelated untracked files.
 
-This request drafts documentation only. It does not create those manifests,
-external credentials, buckets, or Pocket ID clients.
+The original request was documentation-only. Approval on 2026-12-02 authorizes
+implementation of these manifests; it does not waive the credential and live
+validation gates or authorize disruptive node-failure tests.
 
 ## Verification and rollout gates
 
@@ -289,5 +289,5 @@ the agreed retention/backup defaults require an explicit update to this design.
 - [x] Draft includes concrete defaults, scope, and failure limitations.
 - [x] Independent builder check; clarified owner-only initial admission and
   validation-gated, best-effort VictoriaLogs NFS acceptance.
-- [ ] User approves the detailed design.
+- [x] User approves the detailed design (2026-12-02).
 - [ ] Write the implementation plan; implement only when authorized.
