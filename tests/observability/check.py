@@ -52,12 +52,15 @@ def check(work):
                 check=True,
                 cwd=ROOT,
             )
+            output.write("\n---\n")
+            output.flush()
+            subprocess.run(["kubectl", "kustomize", str(APPS / app)], stdout=output, check=True)
         return app
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         for app in pool.map(render, RELEASES):
             print(f"Rendered {app}", flush=True)
-    for app in (*RELEASES, "observability-ingress", "observability-backups"):
+    for app in ("observability-ingress", "observability-backups"):
         subprocess.run(
             ["kubectl", "kustomize", str(APPS / app)], stdout=subprocess.DEVNULL, check=True
         )

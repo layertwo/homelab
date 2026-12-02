@@ -290,4 +290,5 @@ the agreed retention/backup defaults require an explicit update to this design.
 - [x] Independent builder check; clarified owner-only initial admission and
   validation-gated, best-effort VictoriaLogs NFS acceptance.
 - [x] User approves the detailed design (2026-12-02).
-- [ ] Write the implementation plan; implement only when authorized.
+- [x] Write the implementation plan and implement the staged manifests; local
+  checks pass, while live provisioning and acceptance remain pending.

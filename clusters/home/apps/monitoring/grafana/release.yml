@@ -45,6 +45,7 @@ spec:
       enabled: false
     rbac:
       create: false
+    automountServiceAccountToken: false
     serviceAccount:
       automountServiceAccountToken: false
     admin:

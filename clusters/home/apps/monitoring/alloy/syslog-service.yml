@@ -8,6 +8,7 @@ metadata:
     metallb.io/address-pool: internal
 spec:
   type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
   externalTrafficPolicy: Local
   loadBalancerSourceRanges:
     - 172.31.0.8/32

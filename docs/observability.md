@@ -72,7 +72,9 @@ For syslog, get the internal address with `kubectl -n monitoring get svc syslog`
 - RFC5424: TCP **6601**, preserving the incoming timestamp and full message.
 - Only `172.31.0.8/32` is allowed initially. Update the explicit source-IP list
   for other devices, preserving `externalTrafficPolicy: Local`; verify that
-  rejected source IPs cannot submit records. Syslog is not Internet-facing.
+  rejected source IPs cannot submit records. NodePort allocation is disabled
+  so node addresses cannot bypass the LoadBalancer source restriction; check
+  this in live validation too. Syslog is not Internet-facing.
 
 An external agent can use the authenticated Loki push endpoint. For a manual
 test, this prompts for the ingestion password rather than putting it in shell

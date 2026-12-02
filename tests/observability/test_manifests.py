@@ -20,6 +20,76 @@ def load_release(app):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_exporter_discovery_keeps_real_endpoints(self):
+        jobs = load_release("victoria-metrics")["spec"]["values"]["server"]["scrape"]["config"][
+            "scrape_configs"
+        ]
+        for name, port in (("node-exporter", "metrics"), ("alloy", "http-metrics")):
+            rule = next(
+                r
+                for j in jobs
+                if j["job_name"] == name
+                for r in j["relabel_configs"]
+                if r.get("action") == "keep"
+            )
+            labels = {
+                "__meta_kubernetes_service_name": name,
+                "__meta_kubernetes_endpoint_port_name": port,
+                "__meta_kubernetes_endpoint_port_protocol": "TCP",
+                "__address__": "172.31.0.10:9100",
+            }
+            value = ";".join(labels.get(key, "") for key in rule["source_labels"])
+            self.assertIsNotNone(re.fullmatch(rule["regex"], value), f"{name} was dropped")
+            labels["__meta_kubernetes_endpoint_port_name"] = "not-metrics"
+            value = ";".join(labels.get(key, "") for key in rule["source_labels"])
+            self.assertIsNone(re.fullmatch(rule["regex"], value))
+
+    def test_syslog_has_no_nodeport_bypass(self):
+        service = yaml.safe_load((APPS / "alloy/syslog-service.yml").read_text())
+        self.assertFalse(service["spec"].get("allocateLoadBalancerNodePorts", True))
+        self.assertTrue(all("nodePort" not in port for port in service["spec"]["ports"]))
+
+    @unittest.skipUnless(
+        os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks"
+    )
+    def test_rendered_node_proxy_permission(self):
+        path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "victoria-metrics.yaml"
+        documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
+        bindings = [
+            d
+            for d in documents
+            if d["kind"] == "ClusterRoleBinding"
+            and any(
+                s.get("kind") == "ServiceAccount"
+                and s.get("name") == "victoria-metrics"
+                and s.get("namespace") == "monitoring"
+                for s in d.get("subjects", [])
+            )
+        ]
+        names = {d["roleRef"]["name"] for d in bindings}
+        roles = [
+            d for d in documents if d["kind"] == "ClusterRole" and d["metadata"]["name"] in names
+        ]
+        self.assertTrue(
+            any(
+                "nodes/proxy" in rule.get("resources", []) and "get" in rule.get("verbs", [])
+                for role in roles
+                for rule in role["rules"]
+            ),
+            "scraper cannot read the node proxy API",
+        )
+
+    @unittest.skipUnless(
+        os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks"
+    )
+    def test_rendered_grafana_has_no_api_token(self):
+        path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "grafana.yaml"
+        documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
+        deployment = next(d for d in documents if d["kind"] == "Deployment")
+        self.assertFalse(
+            deployment["spec"]["template"]["spec"].get("automountServiceAccountToken", True)
+        )
+
     def test_backup_jobs_are_suspended_snapshot_readers(self):
         path = APPS / "observability-backups/cronjobs.yml"
         self.assertTrue(path.is_file(), "missing application-consistent backup jobs")

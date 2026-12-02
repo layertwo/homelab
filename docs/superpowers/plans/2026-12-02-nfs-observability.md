@@ -179,3 +179,16 @@ These manifests share service names, authentication, and backup interfaces, so
 one implementer keeps the diff consistent. A fresh reviewer checks the whole
 change before handoff. Live provisioning, NFS failure tests, and Garage restore
 acceptance remain separate from local implementation and verification.
+
+## Local Implementation Outcome (2026-12-02)
+
+All six tasks are implemented in the isolated worktree. A fresh whole-change
+review found discovery-label, node-proxy RBAC, NodePort, and Grafana token-mount
+issues. Each was reproduced by a failing regression test and corrected in one
+fix pass. The full checker passes 29 tests, six chart renders, eight
+Kustomizations, native configuration validation, and local real-binary backup
+restore checks. No review finding is deferred.
+
+The manifests remain suspended as documented. Actual credentials, live NFS
+recovery/performance, Garage restore acceptance, OIDC login/failover, and the
+GitHub Actions run remain pending; local checks do not substitute for them.
