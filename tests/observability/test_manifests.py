@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import unittest
 
 import yaml
@@ -18,6 +19,31 @@ def load_release(app):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_ingestion_allows_only_authenticated_post(self):
+        paths = {
+            "victoria-metrics": {"/api/v1/write", "/api/v1/import/prometheus"},
+            "victoria-logs": {"/insert/loki/api/v1/push", "/insert/jsonline", "/insert/opentelemetry/v1/logs"},
+        }
+        middleware_path = APPS / "observability-ingress/middleware.yml"
+        self.assertTrue(middleware_path.is_file(), "missing authenticated ingestion boundary")
+        middleware = yaml.safe_load(middleware_path.read_text())
+        self.assertEqual(middleware["spec"]["basicAuth"]["secret"], "observability-ingestion")
+        self.assertTrue(middleware["spec"]["basicAuth"]["removeHeader"])
+        for app, allowed_paths in paths.items():
+            with self.subTest(app=app):
+                ingress = yaml.safe_load((APPS / app / "ingressroute.yml").read_text())
+                annotations = ingress["metadata"]["annotations"]
+                self.assertEqual(annotations["kubernetes.io/ingress.class"], "internal")
+                self.assertEqual(annotations["layertwo.dev/publish"], "internal")
+                self.assertEqual(ingress["spec"]["entryPoints"], ["websecure"])
+                self.assertIn("tls", ingress["spec"])
+                for route in ingress["spec"]["routes"]:
+                    self.assertIn("&& Method(`POST`) &&", route["match"])
+                    self.assertNotIn("PathPrefix", route["match"])
+                    self.assertEqual(set(re.findall(r"Path\(`([^`]+)`\)", route["match"])), allowed_paths)
+                    self.assertEqual(route["middlewares"], [{"name": "observability-ingestion"}])
+                    self.assertEqual(route["services"][0]["name"], app)
+
     def test_collection_is_node_scoped_and_least_privilege(self):
         values = load_release("alloy")["spec"]["values"]
         self.assertEqual(values["controller"]["type"], "daemonset")
