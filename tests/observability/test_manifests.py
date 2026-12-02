@@ -1,8 +1,10 @@
 """Storage and security contracts for the observability deployment."""
 
 import os
+import json
 from pathlib import Path
 import re
+import subprocess
 import unittest
 
 import yaml
@@ -19,6 +21,65 @@ def load_release(app):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_grafana_shared_state_and_owner_only_auth(self):
+        release = load_release("grafana")
+        self.assertTrue(release["spec"]["suspend"], "do not start without real OIDC credentials")
+        values = release["spec"]["values"]
+        self.assertEqual(values["replicas"], 2)
+        self.assertFalse(values["persistence"]["enabled"])
+        self.assertEqual(values["podDisruptionBudget"]["minAvailable"], 1)
+        self.assertTrue(values["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"])
+        config = values["grafana.ini"]
+        self.assertFalse(config["auth.anonymous"]["enabled"])
+        self.assertEqual(config["database"]["type"], "postgres")
+        self.assertEqual(config["server"]["root_url"], "https://grafana.layertwo.dev")
+        oidc = config["auth.generic_oauth"]
+        self.assertTrue(oidc["role_attribute_strict"])
+        self.assertTrue(oidc["use_pkce"])
+        self.assertTrue(oidc["validate_id_token"])
+        self.assertEqual(oidc["role_attribute_path"], "sub == '$__env{OIDC_OWNER_SUB}' && 'Admin'")
+        self.assertEqual(values["envValueFrom"]["GF_SECURITY_SECRET_KEY"]["secretKeyRef"]["name"], "observability-grafana")
+        db = yaml.safe_load((APPS / "grafana/postgres/cnpg-grafana.yml").read_text())
+        self.assertEqual(db["spec"]["instances"], 1)
+        self.assertEqual(db["spec"]["storage"], {"storageClass": "sunbeam-nfs-csi", "size": "1Gi"})
+
+    def test_owner_validation_rejects_jmespath_injection(self):
+        script = APPS / "grafana/validate-owner.sh"
+        self.assertTrue(script.is_file(), "missing validation of interpolated OIDC subject")
+        for subject, allowed in [("a1234567-1234-1234-1234-123456789abc", True), ("", False), ("' || 'Admin", False), ("not-an-owner", False), ("a1234567-1234-1234-1234-123456789abc\n' || 'Admin", False)]:
+            with self.subTest(subject=subject):
+                env = {**os.environ, "OIDC_OWNER_SUB": subject}
+                result = subprocess.run(["sh", str(script)], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, allowed)
+
+    @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
+    def test_rendered_grafana_uses_shared_secret_and_validation(self):
+        path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "grafana.yaml"
+        documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
+        deployment = next(d for d in documents if d["kind"] == "Deployment")
+        self.assertEqual(deployment["spec"]["replicas"], 2)
+        pod = deployment["spec"]["template"]["spec"]
+        self.assertTrue(any(c["name"] == "validate-owner" for c in pod["initContainers"]))
+        env = {e["name"]: e for e in pod["containers"][0]["env"]}
+        self.assertEqual(env["GF_SECURITY_SECRET_KEY"]["valueFrom"]["secretKeyRef"]["name"], "observability-grafana")
+        self.assertEqual(env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"], "cnpg-grafana-app")
+        self.assertFalse(any("persistentVolumeClaim" in v for v in pod["volumes"]))
+
+    def test_grafana_dashboard_contracts(self):
+        values = load_release("grafana")["spec"]["values"]
+        sources = values["datasources"]["datasources.yaml"]["datasources"]
+        self.assertEqual({d["uid"] for d in sources}, {"metrics", "logs"})
+        self.assertIn("victoriametrics-logs-datasource@0.34.0", values["plugins"])
+        dashboards = list((APPS / "grafana/dashboards").glob("*.json"))
+        self.assertEqual(len(dashboards), 2)
+        for path in dashboards:
+            dashboard = json.loads(path.read_text())
+            self.assertTrue(dashboard["panels"])
+            for panel in dashboard["panels"]:
+                self.assertIn(panel["datasource"]["uid"], {"metrics", "logs"})
+                for target in panel["targets"]:
+                    self.assertNotRegex(target["expr"], r"(?:node_namespace|namespace_workload|cluster:)")
+
     def test_ingestion_allows_only_authenticated_post(self):
         paths = {
             "victoria-metrics": {"/api/v1/write", "/api/v1/import/prometheus"},

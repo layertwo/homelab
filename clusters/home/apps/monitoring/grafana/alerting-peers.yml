@@ -1,0 +1,21 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-alerting-peers
+  namespace: monitoring
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/instance: grafana
+  ports:
+    - name: gossip-tcp
+      port: 9094
+      targetPort: gossip-tcp
+      protocol: TCP
+    - name: gossip-udp
+      port: 9094
+      targetPort: gossip-udp
+      protocol: UDP
