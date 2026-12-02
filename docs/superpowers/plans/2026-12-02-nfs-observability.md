@@ -174,7 +174,8 @@ for unsafe in ['/etc/passwd', '/storage/../etc/passwd', '/storage/snapshot\nothe
 
 ## Execution Choice
 
-Recommend **Native** execution: these manifests share service names, authentication,
-and backup interfaces, so one implementer can keep the diff consistent with less
-context overhead. A fresh reviewer checks the whole change before handoff.
-Await plan review/execution-method selection before beginning implementation.
+The user reviewed the plan and selected **Native** execution on 2026-12-02.
+These manifests share service names, authentication, and backup interfaces, so
+one implementer keeps the diff consistent. A fresh reviewer checks the whole
+change before handoff. Live provisioning, NFS failure tests, and Garage restore
+acceptance remain separate from local implementation and verification.

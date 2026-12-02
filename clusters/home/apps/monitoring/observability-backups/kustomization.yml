@@ -9,5 +9,3 @@ configMapGenerator:
     files:
       - snapshot.py
       - backup.sh
-generatorOptions:
-  disableNameSuffixHash: true

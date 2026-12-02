@@ -3,8 +3,8 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -20,9 +20,13 @@ def validated_snapshot(path: str, root: Path) -> Path:
         parts = resolved.relative_to(root.resolve()).parts
     except ValueError as error:
         raise ValueError("snapshot escapes storage root") from error
-    if (len(parts) != 4 or parts[0] != "partitions" or parts[2] != "snapshots"
-            or not re.fullmatch(r"\d{8}", parts[1])
-            or not re.fullmatch(r"[A-Za-z0-9_-]+", parts[3])):
+    if (
+        len(parts) != 4
+        or parts[0] != "partitions"
+        or parts[2] != "snapshots"
+        or not re.fullmatch(r"\d{8}", parts[1])
+        or not re.fullmatch(r"[A-Za-z0-9_-]+", parts[3])
+    ):
         raise ValueError("path is not an immutable partition snapshot")
     return resolved
 
@@ -47,7 +51,9 @@ def create_snapshots(url, root, work, run_id):
         path = validated_snapshot(raw, root)
         if not path.is_dir():
             raise ValueError("snapshot directory is unavailable on the mounted PVC")
-        snapshots.append({"path": str(path), "partition": path.relative_to(root.resolve()).parts[1]})
+        snapshots.append(
+            {"path": str(path), "partition": path.relative_to(root.resolve()).parts[1]}
+        )
     if len({entry["partition"] for entry in snapshots}) != len(snapshots):
         raise ValueError("snapshot API returned duplicate partitions")
     manifest = {"schema_version": 1, "kind": "logs", "run_id": run_id, "snapshots": snapshots}
@@ -55,7 +61,9 @@ def create_snapshots(url, root, work, run_id):
     temporary = work / "manifest.json.tmp"
     temporary.write_text(json.dumps(manifest) + "\n")
     temporary.replace(work / "manifest.json")
-    (work / "paths.tsv").write_text("".join(f"{entry['path']}\t{entry['partition']}\n" for entry in snapshots))
+    (work / "paths.tsv").write_text(
+        "".join(f"{entry['path']}\t{entry['partition']}\n" for entry in snapshots)
+    )
 
 
 def cleanup_snapshots(url, root, work):

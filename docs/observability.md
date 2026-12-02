@@ -4,6 +4,104 @@ The new observability HelmReleases are initially **suspended**. Their presence
 in Git is not evidence of a live deployment. Enable them only through the
 staged storage, credential, and restore checks below.
 
+| Component | Instances | Data |
+|---|---:|---|
+| Grafana | 2 | Shared `cnpg-grafana` settings database |
+| VictoriaMetrics | 1 | 20Gi NFS, 90-day metrics retention |
+| VictoriaLogs | 1 | 50Gi NFS, 30-day log retention |
+| Alloy / node exporter | One per node | Local read positions / no historical store |
+| kube-state-metrics | 1 | No persistent data |
+
+Only Grafana is active-active. A backend outage pauses its collection and
+queries; there is no second historical database. The two telemetry PVCs are
+RWX to permit **read-only snapshot backup Jobs**, not multiple database writers.
+
+## Staged enablement
+
+1. Build/review these manifests locally using the validation command below.
+   Provision the three Secrets described in this guide as SOPS-encrypted files
+   and include each in its app's Kustomization. No credentials were generated
+   or inserted during implementation.
+2. Confirm free space and quotas on TrueNAS, NFS v4.1 hard-mount behavior, and
+   that all four K3S node IPs may mount the shares. Use the existing
+   [NFS troubleshooting guide](storage.md#nfs-access-denied-by-server-on-a-newly-added-node).
+   Do not silently substitute another storage class.
+3. In a planned validation deployment, change only the two backend
+   HelmReleases to `spec.suspend: false` through Git and reconcile Flux. Use
+   synthetic data first. Inspect PVC binding, storage errors, memory pressure,
+   configured retention and flush behavior. Measure representative ingestion
+   and query load before normal collection.
+4. Verify known-flushed synthetic data through a controlled restart of each
+   single writer. NFS interruption/power-off tests require a separately approved
+   maintenance window and fencing; they were not performed by local tests.
+   Stop if data outside the documented buffering window disappears, the database
+   needs repair, or NFS performance is unacceptable.
+5. Enable node exporter, kube-state-metrics, and Alloy, then verify every node
+   and source appears once. Finally enable Grafana after its owner-only OIDC
+   client/Secret and PostgreSQL database are ready.
+6. Verify both Grafana replicas are on different nodes, login and token refresh
+   work, a valid unassigned Pocket ID account is denied, and shutting down one
+   frontend leaves the other usable. Do not assume a PDB prevents node outages.
+7. Run a manual backup and isolated restore before unsuspending the schedules.
+   Check old completed-set cleanup and failed-job visibility.
+
+The CNPG manifest provisions a small database independently of Grafana's
+HelmRelease suspension. The ClusterIP services, ingress definitions, and
+source-restricted syslog Service are also ordinary GitOps resources. Suspension
+does not mean every supporting object is absent.
+
+## Collection and external producers
+
+Native metrics scraping uses verified API-server TLS and its node-proxy API
+for kubelet/cAdvisor metrics. This requires `nodes/proxy` access for the metrics
+service account. It intentionally does not assume kubeadm scheduler/controller
+endpoints exist in K3S. Add external application targets to the explicit
+scrape configuration; do not duplicate an existing job's targets.
+
+Alloy reads node-local pod files, both normal journal locations, and Kubernetes
+events. Its RBAC does not grant access to Kubernetes Secrets. Local read
+positions live in `/var/lib/alloy-observability` on each node; these are not a
+local-path PVC or a second archive. Node disk loss/log rotation can still lose
+unsent records. Event collection has a single cluster owner, but ownership
+changes can replay events up to the Kubernetes event TTL; it is not exactly-once.
+
+For syslog, get the internal address with `kubectl -n monitoring get svc syslog`:
+
+- RFC3164: TCP or UDP **5514**. These messages lack a timezone/year, so they use
+  receipt time rather than guessing a timestamp. Prefer TCP for delivery.
+- RFC5424: TCP **6601**, preserving the incoming timestamp and full message.
+- Only `172.31.0.8/32` is allowed initially. Update the explicit source-IP list
+  for other devices, preserving `externalTrafficPolicy: Local`; verify that
+  rejected source IPs cannot submit records. Syslog is not Internet-facing.
+
+An external agent can use the authenticated Loki push endpoint. For a manual
+test, this prompts for the ingestion password rather than putting it in shell
+history:
+
+```sh
+curl --fail --user ingest \
+  --header 'Content-Type: application/stream+json' \
+  --data-binary '{"_msg":"external-ingestion-test","service":"manual"}' \
+  https://logs-ingest.layertwo.dev/insert/jsonline
+```
+
+An OTLP/HTTP exporter uses
+`https://logs-ingest.layertwo.dev/insert/opentelemetry` as its base endpoint;
+clients which require a complete logs URL use `/insert/opentelemetry/v1/logs`.
+Configure its BasicAuth header from a protected credential file or secret,
+not a committed config. Raw text files need an agent/parser; “any source” does
+not mean proprietary formats are decoded automatically.
+
+For custom Prometheus-format metrics:
+
+```sh
+printf 'manual_probe{source="manual"} 1\n' | curl --fail --user ingest \
+  --data-binary @- https://metrics-ingest.layertwo.dev/api/v1/import/prometheus
+```
+
+Metrics may not appear immediately because VictoriaMetrics has a query latency
+offset. Distinguish expected query delay from ingestion or durability failure.
+
 ## Ingestion credentials
 
 External log and metric producers use a dedicated machine credential, not
@@ -221,3 +319,41 @@ is running; CronJob concurrency policy does not govern manually created Jobs.
 
 Garage and the live NFS shares both depend on TrueNAS. These backups recover
 logical mistakes/corruption; they are **not off-site disaster recovery**.
+
+## Recovery and failure boundaries
+
+For an ordinary backend pod restart, retain its PVC and allow the same
+StatefulSet ordinal to recover. For a confirmed dead node, allow recovery on a
+healthy node with that same PVC. If a node is merely `NotReady` or partitioned,
+**do not force-delete its stateful pod until the old writer is stopped/fenced**.
+RWX, RWO, and a replica count of one are not fencing mechanisms.
+
+Inspect backend logs, database readiness, mount errors, disk fullness/read-only
+status, and exporter scrape health. Monitor `up`, backend process metrics,
+ingestion errors, and Kubernetes failed Jobs. Normal Grafana dashboards and
+alerting are available; this deployment does not install custom notifications
+or claim an alert was delivered.
+
+Known-flushed test records must remain readable without repair after approved
+recovery tests. Record the configured database flush intervals and observed
+loss of recently buffered samples. A successful acknowledgment is not treated
+as proof that every byte already reached stable NAS storage. VictoriaLogs's NFS
+crash behavior remains a best-effort, validation-gated homelab choice.
+
+## Local validation
+
+Install Python 3 with `PyYAML==6.0.3`, Helm, and kubectl, then run:
+
+```sh
+python3 tests/observability/check.py
+```
+
+This renders exact chart versions, builds the new Kustomizations, and runs the
+manifest, credential-validation, and backup safety tests. Optional native
+binary checks run when `ALLOY_BINARY`, `VICTORIA_METRICS_BINARY`,
+`VICTORIA_LOGS_BINARY`, `VMBACKUP_BINARY`, and `VMRESTORE_BINARY` are set to the
+pinned versions used by the manifests. The CI workflow supplies these binaries.
+
+Those native tests exercise snapshots/restores on a temporary local filesystem.
+They do **not** test your NFS server, S3 permissions, CSI behavior, Grafana login,
+or a Kubernetes node failure. These remain explicit live acceptance gates.

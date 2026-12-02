@@ -29,7 +29,7 @@ spec:
     replicas: 2
     deploymentStrategy:
       type: RollingUpdate
-    podAnnotations:
+    annotations:
       reloader.stakater.com/auto: "true"
     podDisruptionBudget:
       minAvailable: 1

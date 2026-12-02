@@ -16,7 +16,7 @@ The homelab includes:
 - Password management (Vaultwarden)
 - AI chat & agents (Ollama, KiroCrew)
 - Authentication/SSO (Pocket ID)
-- Monitoring (Gatus)
+- Monitoring (Gatus and Goldilocks; staged Grafana/Victoria stack)
 
 > **For AI Agents**: See [AGENTS.md](AGENTS.md) for comprehensive context including project structure, technology stack, and development workflows.
 
@@ -91,6 +91,10 @@ Backups are stored in Cloudflare R2 (S3-compatible storage) with dedicated bucke
 ### Monitoring Components
 
 - **Gatus**: Service health checking and uptime monitoring
+- **Goldilocks**: Resource recommendations
+- **Grafana / VictoriaMetrics / VictoriaLogs / Alloy**: staged, initially suspended
+  observability deployment with two Grafana frontends, single-writer NFS
+  databases, and Garage snapshot backups. See [enablement and recovery](docs/observability.md).
 
 ## Applications
 

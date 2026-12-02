@@ -1,14 +1,13 @@
 """Storage and security contracts for the observability deployment."""
 
-import os
 import json
-from pathlib import Path
+import os
 import re
 import subprocess
 import unittest
+from pathlib import Path
 
 import yaml
-
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/home/apps/monitoring"
@@ -32,8 +31,14 @@ class ManifestTests(unittest.TestCase):
             pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
             self.assertEqual(pod["restartPolicy"], "Never")
             self.assertFalse(pod["automountServiceAccountToken"])
-            claims = [v["persistentVolumeClaim"] for v in pod["volumes"] if "persistentVolumeClaim" in v]
-            expected = "server-volume-victoria-metrics-0" if job["metadata"]["name"] == "metrics-backup" else "server-volume-victoria-logs-0"
+            claims = [
+                v["persistentVolumeClaim"] for v in pod["volumes"] if "persistentVolumeClaim" in v
+            ]
+            expected = (
+                "server-volume-victoria-metrics-0"
+                if job["metadata"]["name"] == "metrics-backup"
+                else "server-volume-victoria-logs-0"
+            )
             self.assertEqual(claims, [{"claimName": expected, "readOnly": True}])
             for container in pod["containers"] + pod["initContainers"]:
                 self.assertNotIn(":latest", container["image"])
@@ -48,7 +53,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(values["replicas"], 2)
         self.assertFalse(values["persistence"]["enabled"])
         self.assertEqual(values["podDisruptionBudget"]["minAvailable"], 1)
-        self.assertTrue(values["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"])
+        self.assertTrue(
+            values["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+        )
         config = values["grafana.ini"]
         self.assertFalse(config["auth.anonymous"]["enabled"])
         self.assertEqual(config["database"]["type"], "postgres")
@@ -58,7 +65,10 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(oidc["use_pkce"])
         self.assertTrue(oidc["validate_id_token"])
         self.assertEqual(oidc["role_attribute_path"], "sub == '$__env{OIDC_OWNER_SUB}' && 'Admin'")
-        self.assertEqual(values["envValueFrom"]["GF_SECURITY_SECRET_KEY"]["secretKeyRef"]["name"], "observability-grafana")
+        self.assertEqual(
+            values["envValueFrom"]["GF_SECURITY_SECRET_KEY"]["secretKeyRef"]["name"],
+            "observability-grafana",
+        )
         db = yaml.safe_load((APPS / "grafana/postgres/cnpg-grafana.yml").read_text())
         self.assertEqual(db["spec"]["instances"], 1)
         self.assertEqual(db["spec"]["storage"], {"storageClass": "sunbeam-nfs-csi", "size": "1Gi"})
@@ -66,13 +76,23 @@ class ManifestTests(unittest.TestCase):
     def test_owner_validation_rejects_jmespath_injection(self):
         script = APPS / "grafana/validate-owner.sh"
         self.assertTrue(script.is_file(), "missing validation of interpolated OIDC subject")
-        for subject, allowed in [("a1234567-1234-1234-1234-123456789abc", True), ("", False), ("' || 'Admin", False), ("not-an-owner", False), ("a1234567-1234-1234-1234-123456789abc\n' || 'Admin", False)]:
+        for subject, allowed in [
+            ("a1234567-1234-1234-1234-123456789abc", True),
+            ("", False),
+            ("' || 'Admin", False),
+            ("not-an-owner", False),
+            ("a1234567-1234-1234-1234-123456789abc\n' || 'Admin", False),
+        ]:
             with self.subTest(subject=subject):
                 env = {**os.environ, "OIDC_OWNER_SUB": subject}
-                result = subprocess.run(["sh", str(script)], env=env, capture_output=True, text=True)
+                result = subprocess.run(
+                    ["sh", str(script)], env=env, capture_output=True, text=True
+                )
                 self.assertEqual(result.returncode == 0, allowed)
 
-    @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
+    @unittest.skipUnless(
+        os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks"
+    )
     def test_rendered_grafana_uses_shared_secret_and_validation(self):
         path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "grafana.yaml"
         documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
@@ -81,7 +101,10 @@ class ManifestTests(unittest.TestCase):
         pod = deployment["spec"]["template"]["spec"]
         self.assertTrue(any(c["name"] == "validate-owner" for c in pod["initContainers"]))
         env = {e["name"]: e for e in pod["containers"][0]["env"]}
-        self.assertEqual(env["GF_SECURITY_SECRET_KEY"]["valueFrom"]["secretKeyRef"]["name"], "observability-grafana")
+        self.assertEqual(
+            env["GF_SECURITY_SECRET_KEY"]["valueFrom"]["secretKeyRef"]["name"],
+            "observability-grafana",
+        )
         self.assertEqual(env["PGPASSWORD"]["valueFrom"]["secretKeyRef"]["name"], "cnpg-grafana-app")
         self.assertFalse(any("persistentVolumeClaim" in v for v in pod["volumes"]))
 
@@ -98,12 +121,18 @@ class ManifestTests(unittest.TestCase):
             for panel in dashboard["panels"]:
                 self.assertIn(panel["datasource"]["uid"], {"metrics", "logs"})
                 for target in panel["targets"]:
-                    self.assertNotRegex(target["expr"], r"(?:node_namespace|namespace_workload|cluster:)")
+                    self.assertNotRegex(
+                        target["expr"], r"(?:node_namespace|namespace_workload|cluster:)"
+                    )
 
     def test_ingestion_allows_only_authenticated_post(self):
         paths = {
             "victoria-metrics": {"/api/v1/write", "/api/v1/import/prometheus"},
-            "victoria-logs": {"/insert/loki/api/v1/push", "/insert/jsonline", "/insert/opentelemetry/v1/logs"},
+            "victoria-logs": {
+                "/insert/loki/api/v1/push",
+                "/insert/jsonline",
+                "/insert/opentelemetry/v1/logs",
+            },
         }
         middleware_path = APPS / "observability-ingress/middleware.yml"
         self.assertTrue(middleware_path.is_file(), "missing authenticated ingestion boundary")
@@ -121,7 +150,9 @@ class ManifestTests(unittest.TestCase):
                 for route in ingress["spec"]["routes"]:
                     self.assertIn("&& Method(`POST`) &&", route["match"])
                     self.assertNotIn("PathPrefix", route["match"])
-                    self.assertEqual(set(re.findall(r"Path\(`([^`]+)`\)", route["match"])), allowed_paths)
+                    self.assertEqual(
+                        set(re.findall(r"Path\(`([^`]+)`\)", route["match"])), allowed_paths
+                    )
                     self.assertEqual(route["middlewares"], [{"name": "observability-ingestion"}])
                     self.assertEqual(route["services"][0]["name"], app)
 
@@ -140,7 +171,9 @@ class ManifestTests(unittest.TestCase):
         service = yaml.safe_load((APPS / "alloy/syslog-service.yml").read_text())
         self.assertEqual(service["spec"]["externalTrafficPolicy"], "Local")
         self.assertEqual(service["spec"]["loadBalancerSourceRanges"], ["172.31.0.8/32"])
-        self.assertTrue(load_release("node-exporter")["spec"]["values"]["hostRootFsMount"]["enabled"])
+        self.assertTrue(
+            load_release("node-exporter")["spec"]["values"]["hostRootFsMount"]["enabled"]
+        )
 
     def test_metrics_jobs_and_exporters(self):
         server = load_release("victoria-metrics")["spec"]["values"]["server"]
@@ -149,18 +182,38 @@ class ManifestTests(unittest.TestCase):
         jobs = server["scrape"]["config"]["scrape_configs"]
         names = [job["job_name"] for job in jobs]
         self.assertEqual(len(names), len(set(names)))
-        for name in ("node-exporter", "kube-state-metrics", "kubernetes-apiservers", "kubelet", "cadvisor", "victoria-metrics", "victoria-logs", "alloy"):
+        for name in (
+            "node-exporter",
+            "kube-state-metrics",
+            "kubernetes-apiservers",
+            "kubelet",
+            "cadvisor",
+            "victoria-metrics",
+            "victoria-logs",
+            "alloy",
+        ):
             self.assertIn(name, names)
         targets = []
         for job in jobs:
             self.assertFalse(job.get("tls_config", {}).get("insecure_skip_verify", False))
-            targets.extend((target, job.get("metrics_path", "/metrics")) for group in job.get("static_configs", []) for target in group["targets"])
+            targets.extend(
+                (target, job.get("metrics_path", "/metrics"))
+                for group in job.get("static_configs", [])
+                for target in group["targets"]
+            )
         self.assertEqual(len(targets), len(set(targets)))
         for name in ("kubelet", "cadvisor"):
             job = next(job for job in jobs if job["job_name"] == name)
             self.assertEqual(job["scheme"], "https")
-            self.assertIn("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt", job["tls_config"]["ca_file"])
-            self.assertTrue(any("/api/v1/nodes/" in rule.get("replacement", "") for rule in job["relabel_configs"]))
+            self.assertIn(
+                "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt", job["tls_config"]["ca_file"]
+            )
+            self.assertTrue(
+                any(
+                    "/api/v1/nodes/" in rule.get("replacement", "")
+                    for rule in job["relabel_configs"]
+                )
+            )
         self.assertEqual(load_release("kube-state-metrics")["spec"]["values"]["replicas"], 1)
 
     def test_single_writer_storage_and_retention(self):
@@ -181,18 +234,27 @@ class ManifestTests(unittest.TestCase):
                 self.assertFalse(server.get("nodeSelector"))
         self.assertFalse(load_release("victoria-logs")["spec"]["values"]["vector"]["enabled"])
 
-    @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
+    @unittest.skipUnless(
+        os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks"
+    )
     def test_rendered_collector_rbac(self):
         path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "alloy.yaml"
         documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
         roles = [d for d in documents if d["kind"] == "ClusterRole"]
         self.assertEqual(len(roles), 1, "Alloy must render a valid minimal ClusterRole")
-        resources = {resource for rule in roles[0]["rules"] for resource in rule.get("resources", [])}
+        resources = {
+            resource for rule in roles[0]["rules"] for resource in rule.get("resources", [])
+        }
         self.assertEqual(resources, {"pods", "namespaces", "events"})
 
-    @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
+    @unittest.skipUnless(
+        os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks"
+    )
     def test_rendered_single_writer_volumes(self):
-        for app, port, size in (("victoria-metrics", 8428, "20Gi"), ("victoria-logs", 9428, "50Gi")):
+        for app, port, size in (
+            ("victoria-metrics", 8428, "20Gi"),
+            ("victoria-logs", 9428, "50Gi"),
+        ):
             with self.subTest(app=app):
                 path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / f"{app}.yaml"
                 documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
@@ -203,7 +265,9 @@ class ManifestTests(unittest.TestCase):
                 self.assertEqual(len(claims), 1)
                 self.assertEqual(claims[0]["spec"]["storageClassName"], "sunbeam-nfs-csi")
                 self.assertEqual(claims[0]["spec"]["resources"]["requests"]["storage"], size)
-                services = [d for d in documents if d["kind"] == "Service" and d["metadata"]["name"] == app]
+                services = [
+                    d for d in documents if d["kind"] == "Service" and d["metadata"]["name"] == app
+                ]
                 self.assertEqual(len(services), 1)
                 self.assertEqual(services[0]["spec"]["type"], "ClusterIP")
                 self.assertIn(port, [p["port"] for p in services[0]["spec"]["ports"]])
