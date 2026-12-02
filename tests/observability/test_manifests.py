@@ -18,6 +18,44 @@ def load_release(app):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_collection_is_node_scoped_and_least_privilege(self):
+        values = load_release("alloy")["spec"]["values"]
+        self.assertEqual(values["controller"]["type"], "daemonset")
+        self.assertTrue(values["alloy"]["clustering"]["enabled"])
+        rules = values["rbac"]["rules"] + values["rbac"].get("clusterRules", [])
+        resources = {resource for rule in rules for resource in rule.get("resources", [])}
+        self.assertFalse(resources.intersection({"secrets", "configmaps", "*"}))
+        config = (APPS / "alloy/config.alloy").read_text()
+        self.assertIn('"spec.nodeName=" + sys.env("NODE_NAME")', config)
+        self.assertIn('loki.source.file "pods"', config)
+        self.assertIn('loki.source.kubernetes_events "events"', config)
+        self.assertIn("clustering {", config)
+        service = yaml.safe_load((APPS / "alloy/syslog-service.yml").read_text())
+        self.assertEqual(service["spec"]["externalTrafficPolicy"], "Local")
+        self.assertEqual(service["spec"]["loadBalancerSourceRanges"], ["172.31.0.8/32"])
+        self.assertTrue(load_release("node-exporter")["spec"]["values"]["hostRootFsMount"]["enabled"])
+
+    def test_metrics_jobs_and_exporters(self):
+        server = load_release("victoria-metrics")["spec"]["values"]["server"]
+        self.assertIn("scrape", server, "metrics discovery is not configured")
+        self.assertTrue(server["scrape"]["enabled"])
+        jobs = server["scrape"]["config"]["scrape_configs"]
+        names = [job["job_name"] for job in jobs]
+        self.assertEqual(len(names), len(set(names)))
+        for name in ("node-exporter", "kube-state-metrics", "kubernetes-apiservers", "kubelet", "cadvisor", "victoria-metrics", "victoria-logs", "alloy"):
+            self.assertIn(name, names)
+        targets = []
+        for job in jobs:
+            self.assertFalse(job.get("tls_config", {}).get("insecure_skip_verify", False))
+            targets.extend((target, job.get("metrics_path", "/metrics")) for group in job.get("static_configs", []) for target in group["targets"])
+        self.assertEqual(len(targets), len(set(targets)))
+        for name in ("kubelet", "cadvisor"):
+            job = next(job for job in jobs if job["job_name"] == name)
+            self.assertEqual(job["scheme"], "https")
+            self.assertIn("/var/run/secrets/kubernetes.io/serviceaccount/ca.crt", job["tls_config"]["ca_file"])
+            self.assertTrue(any("/api/v1/nodes/" in rule.get("replacement", "") for rule in job["relabel_configs"]))
+        self.assertEqual(load_release("kube-state-metrics")["spec"]["values"]["replicas"], 1)
+
     def test_single_writer_storage_and_retention(self):
         for app, size, retention in (
             ("victoria-metrics", "20Gi", "90d"),
@@ -35,6 +73,15 @@ class ManifestTests(unittest.TestCase):
                 self.assertNotIn("disableFsync", server["extraArgs"])
                 self.assertFalse(server.get("nodeSelector"))
         self.assertFalse(load_release("victoria-logs")["spec"]["values"]["vector"]["enabled"])
+
+    @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
+    def test_rendered_collector_rbac(self):
+        path = Path(os.environ["OBSERVABILITY_RENDER_DIR"]) / "alloy.yaml"
+        documents = [d for d in yaml.safe_load_all(path.read_text()) if d]
+        roles = [d for d in documents if d["kind"] == "ClusterRole"]
+        self.assertEqual(len(roles), 1, "Alloy must render a valid minimal ClusterRole")
+        resources = {resource for rule in roles[0]["rules"] for resource in rule.get("resources", [])}
+        self.assertEqual(resources, {"pods", "namespaces", "events"})
 
     @unittest.skipUnless(os.environ.get("OBSERVABILITY_RENDER_DIR"), "set render directory for chart checks")
     def test_rendered_single_writer_volumes(self):

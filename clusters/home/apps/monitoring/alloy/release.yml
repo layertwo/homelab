@@ -1,0 +1,105 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy
+  namespace: monitoring
+spec:
+  suspend: true
+  interval: 30m
+  chart:
+    spec:
+      chart: alloy
+      version: 1.16.0
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    fullnameOverride: alloy
+    controller:
+      type: daemonset
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+      volumes:
+        extra:
+          - name: positions
+            hostPath:
+              path: /var/lib/alloy-observability
+              type: DirectoryOrCreate
+          - name: journal-run
+            hostPath:
+              path: /run/log/journal
+              type: DirectoryOrCreate
+          - name: machine-id
+            hostPath:
+              path: /etc/machine-id
+              type: File
+    alloy:
+      configMap:
+        create: false
+        name: alloy-config
+        key: config.alloy
+      clustering:
+        enabled: true
+      enableReporting: false
+      storagePath: /var/lib/alloy
+      extraEnv:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+      mounts:
+        varlog: true
+        extra:
+          - name: positions
+            mountPath: /var/lib/alloy
+          - name: journal-run
+            mountPath: /run/log/journal
+            readOnly: true
+          - name: machine-id
+            mountPath: /etc/machine-id
+            readOnly: true
+      extraPorts:
+        - name: syslog-tcp
+          port: 5514
+          targetPort: 5514
+          protocol: TCP
+        - name: syslog-udp
+          port: 5514
+          targetPort: 5514
+          protocol: UDP
+        - name: syslog-modern
+          port: 6601
+          targetPort: 6601
+          protocol: TCP
+      securityContext:
+        runAsUser: 0
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+    rbac:
+      create: true
+      rules:
+        - apiGroups: [""]
+          resources: [pods, namespaces]
+          verbs: [get, list, watch]
+      clusterRules:
+        - apiGroups: [""]
+          resources: [events]
+          verbs: [get, list, watch]
