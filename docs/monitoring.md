@@ -4,11 +4,7 @@ This document provides detailed information about the monitoring stack in the ho
 
 ## Overview
 
-Gatus provides service health checks, and Goldilocks provides resource
-recommendations. Grafana, VictoriaMetrics, VictoriaLogs, and Alloy now have
-GitOps manifests, initially **suspended pending provisioning and validation**.
-See [Observability operations](observability.md) for the enablement gates,
-credentials, ingestion examples, backups, and recovery procedure.
+The monitoring stack provides health checking and status monitoring for the homelab infrastructure and applications using Gatus, along with resource-recommendation dashboards via Goldilocks.
 
 ## Architecture
 
@@ -20,27 +16,6 @@ The monitoring stack follows the following workflow:
 4. Alerts are sent when services become unhealthy
 
 ## Components
-
-### Grafana / Victoria stack (staged)
-
-- **Grafana:** two frontend replicas at `grafana.layertwo.dev`, internal only,
-  owner-only Pocket ID login, and one shared CloudNativePG database.
-- **VictoriaMetrics:** one metrics database and native scraper, with node
-  exporter and kube-state-metrics. No Prometheus server or Thanos is deployed.
-- **VictoriaLogs:** one searchable logs database, receiving pod logs, host
-  journals, Kubernetes events, and external input through Alloy or authenticated
-  HTTP APIs.
-- **Persistence:** one NFS metrics dataset (20Gi, 90 days), one NFS log dataset
-  (50Gi, 30 days), and 1Gi for Grafana's PostgreSQL settings. No local-path or
-  iSCSI volumes; only the frontends are duplicated.
-- **Backups:** initially suspended daily snapshot jobs to a dedicated Garage
-  bucket, retaining seven completed sets. Garage is a backup destination, not
-  the primary telemetry database. It shares the TrueNAS failure domain.
-
-This is not end-to-end HA. A failed backend pauses collection/querying until
-it recovers. A potentially live writer must be stopped/fenced before forced
-replacement on the same NFS volume. Live NFS fault recovery and Garage restores
-have not yet been verified.
 
 ### Gatus
 
@@ -71,8 +46,6 @@ Goldilocks (Fairwinds) is a VPA-based dashboard that recommends CPU/memory reque
 The monitoring stack uses persistent storage for data:
 
 - **Gatus**: PostgreSQL database for storage (CloudNativePG cluster)
-- **Grafana (staged)**: shared PostgreSQL settings, not a per-frontend data PVC
-- **VictoriaMetrics / VictoriaLogs (staged)**: separate, single-writer NFS datasets
 
 ## Networking
 
@@ -106,11 +79,7 @@ The applications are updated automatically through Flux CD when new versions are
 
 ### Backup
 
-- Gatus's PostgreSQL database has a Barman Cloud plugin ObjectStore and daily
-  ScheduledBackup to R2; see `clusters/home/apps/monitoring/gatus/postgres/`.
-- Grafana uses the same namespaced R2 ObjectStore with its own backup server
-  identity. The telemetry backup jobs use application snapshots and Garage;
-  see the [backup and restore acceptance procedure](observability.md#backups-and-restore-acceptance).
+- Gatus's PostgreSQL database (CloudNativePG cluster) has no configured backup destination at this time
 
 ## Troubleshooting
 

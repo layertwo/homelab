@@ -5,7 +5,7 @@ metadata:
   name: victoria-logs
   namespace: monitoring
 spec:
-  # Enable after the storage validation described in docs/observability.md.
+  # Enable only after validating NFS storage and provisioning credentials.
   suspend: true
   interval: 30m
   timeout: 10m
