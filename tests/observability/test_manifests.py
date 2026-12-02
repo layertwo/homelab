@@ -21,6 +21,26 @@ def load_release(app):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_backup_jobs_are_suspended_snapshot_readers(self):
+        path = APPS / "observability-backups/cronjobs.yml"
+        self.assertTrue(path.is_file(), "missing application-consistent backup jobs")
+        jobs = list(yaml.safe_load_all(path.read_text()))
+        self.assertEqual({j["metadata"]["name"] for j in jobs}, {"metrics-backup", "logs-backup"})
+        for job in jobs:
+            self.assertTrue(job["spec"]["suspend"])
+            self.assertEqual(job["spec"]["concurrencyPolicy"], "Forbid")
+            pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            self.assertEqual(pod["restartPolicy"], "Never")
+            self.assertFalse(pod["automountServiceAccountToken"])
+            claims = [v["persistentVolumeClaim"] for v in pod["volumes"] if "persistentVolumeClaim" in v]
+            expected = "server-volume-victoria-metrics-0" if job["metadata"]["name"] == "metrics-backup" else "server-volume-victoria-logs-0"
+            self.assertEqual(claims, [{"claimName": expected, "readOnly": True}])
+            for container in pod["containers"] + pod["initContainers"]:
+                self.assertNotIn(":latest", container["image"])
+                for mount in container.get("volumeMounts", []):
+                    if mount["name"] == "data":
+                        self.assertTrue(mount["readOnly"])
+
     def test_grafana_shared_state_and_owner_only_auth(self):
         release = load_release("grafana")
         self.assertTrue(release["spec"]["suspend"], "do not start without real OIDC credentials")

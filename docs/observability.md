@@ -115,3 +115,109 @@ The `Homelab cluster` dashboard uses direct node exporter, cAdvisor, and
 kube-state-metrics queries, with no hidden recording-rule dependency. The
 `Homelab logs` dashboard shows recent logs; use Explore with the VictoriaLogs
 data source for LogsQL filtering and live tail.
+
+## Garage backup credentials
+
+Create one dedicated backup bucket (for example `homelab-observability-backups`)
+and one Garage key with read/write access to that bucket. Do not reuse the
+Nextcloud bucket/key or grant Garage administration/ownership. See the
+[Garage runbook](../clusters/home/apps/cloud/garage/README.md) for the commands
+to run on the TrueNAS app. The key needs listing, reading, writing, and deleting
+backup objects for retention.
+
+The Secret `observability-garage` has these keys:
+
+| Key | Value |
+|---|---|
+| `GARAGE_BUCKET` | Dedicated bucket name, without `s3://` or a prefix |
+| `S3_ENDPOINT` | `https://s3.layertwo.dev` |
+| `AWS_REGION` | `garage` |
+| `AWS_ACCESS_KEY_ID` | Dedicated Garage key ID |
+| `AWS_SECRET_ACCESS_KEY` | Dedicated Garage secret |
+
+Use the same stdin-to-SOPS technique as above; do not write plaintext to a file:
+
+```sh
+set -o pipefail
+python3 - <<'PY' | sops --encrypt --input-type json --output-type yaml \
+  --filename-override clusters/home/apps/monitoring/observability-backups/secrets-garage.sops.yml \
+  /dev/stdin > clusters/home/apps/monitoring/observability-backups/secrets-garage.sops.yml
+import getpass
+import json
+
+bucket = getpass.getpass("Dedicated Garage bucket name: ").strip()
+key = getpass.getpass("Garage access key ID: ").strip()
+secret = getpass.getpass("Garage secret key: ")
+if not bucket or not key or not secret:
+    raise SystemExit("All values are required")
+print(json.dumps({
+    "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+    "metadata": {"name": "observability-garage", "namespace": "monitoring"},
+    "stringData": {"GARAGE_BUCKET": bucket, "S3_ENDPOINT": "https://s3.layertwo.dev",
+                   "AWS_REGION": "garage", "AWS_ACCESS_KEY_ID": key,
+                   "AWS_SECRET_ACCESS_KEY": secret},
+}))
+PY
+```
+
+Verify encryption, then add the file to the backup Kustomization. The R2 secret
+already used by Gatus backs up Grafana's PostgreSQL separately; it is not copied
+or reused as a Garage credential.
+
+## Backups and restore acceptance
+
+The suspended `metrics-backup` and `logs-backup` CronJobs run at **03:15 and
+03:45 UTC**, respectively, once enabled. Only enable the schedules after one
+successful isolated restore. Each job has no Kubernetes API token, mounts its
+database PVC read-only, and uses a single application-consistent snapshot set.
+
+- Metrics: native `vmbackup` creates the snapshot, uploads it, and cleans it up.
+- Logs: the Python helper records all partition snapshot paths; rclone uploads
+  them; cleanup deletes only those snapshots after a successful upload.
+- `_SUCCESS` is written after data and manifest uploads. Only marked sets count
+  toward the **seven-completed-backup** retention policy.
+- Failed/incomplete uploads do not prune the last good backups. They are not
+  automatically deleted: inspect them before manual cleanup.
+- A retention failure fails the job even if the current backup already has its
+  success marker. A log snapshot cleanup failure also fails the job; the uploaded
+  backup remains available. Inspect failed-job logs and retained snapshots.
+- An empty VictoriaLogs snapshot list is rejected, not committed as a successful
+  empty backup that could replace a previous useful backup.
+
+Objects are under `<bucket>/metrics/metrics-backup-<job timestamp>/` and
+`<bucket>/logs/logs-backup-<job timestamp>/`. Never reuse a completed run ID for
+a manual backup. To request a manual job after prerequisites are met, use the
+current UTC epoch minute, matching CronJob naming:
+
+```sh
+kubectl -n monitoring create job --from=cronjob/metrics-backup \
+  "metrics-backup-$(($(date +%s) / 60))"
+kubectl -n monitoring create job --from=cronjob/logs-backup \
+  "logs-backup-$(($(date +%s) / 60))"
+```
+
+Wait for completion, not merely pod creation, and check both the manifest and
+success marker in Garage. Avoid starting a manual job while its scheduled job
+is running; CronJob concurrency policy does not govern manually created Jobs.
+
+### Restore into isolated storage first
+
+1. Select a marked backup set and create an empty temporary NFS PVC. Never
+   restore over a running database or delete its current data to test backups.
+2. Metrics: run matching `victoriametrics/vmrestore:v1.157.0` with
+   `-src=s3://<bucket>/metrics/<run-id>`, `-storageDataPath=/restore`,
+   `-customS3Endpoint=https://s3.layertwo.dev`, and `-s3ForcePathStyle=true`.
+   Provide the same AWS environment keys through a Secret, not CLI arguments.
+3. Logs: use rclone to copy `<bucket>/logs/<run-id>/partitions/` into
+   `/restore/partitions/` on the temporary PVC. Verify the downloaded partitions
+   match `manifest.json`. Do not copy snapshot source paths into a live tree.
+4. Start a separate matching-version VictoriaMetrics/VictoriaLogs instance
+   with `/restore` as its data path, isolated service names, and no ingestion.
+   Query known, sequence-tagged records and the expected time range. Keep the
+   restored retention window large enough to include those sample timestamps.
+5. Record results and only then enable normal backup schedules. Dispose of the
+   temporary restore resources deliberately; do not automate deletion of a
+   PVC whose ownership is unclear.
+
+Garage and the live NFS shares both depend on TrueNAS. These backups recover
+logical mistakes/corruption; they are **not off-site disaster recovery**.

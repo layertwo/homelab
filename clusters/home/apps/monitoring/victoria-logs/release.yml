@@ -40,7 +40,12 @@ spec:
         size: 50Gi
         mountPath: /storage
         accessModes:
-          - ReadWriteOnce
+          - ReadWriteMany
+      podSecurityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
       service:
         type: ClusterIP
         clusterIP: ""

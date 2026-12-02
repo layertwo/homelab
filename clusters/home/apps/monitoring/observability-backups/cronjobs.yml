@@ -1,0 +1,228 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: metrics-backup
+  namespace: monitoring
+spec:
+  schedule: "15 3 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          initContainers:
+            - name: snapshot-and-upload
+              image: victoriametrics/vmbackup:v1.157.0
+              args:
+                - -storageDataPath=/storage
+                - -snapshot.createURL=http://victoria-metrics.monitoring.svc.cluster.local:8428/snapshot/create
+                - -dst=s3://$(GARAGE_BUCKET)/metrics/$(BACKUP_ID)
+                - -customS3Endpoint=$(S3_ENDPOINT)
+                - -s3ForcePathStyle=true
+              envFrom:
+                - secretRef:
+                    name: observability-garage
+              env:
+                - name: BACKUP_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+              volumeMounts:
+                - name: data
+                  mountPath: /storage
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+          containers:
+            - name: commit-and-retain
+              image: rclone/rclone:1.76.0
+              command: [sh, /scripts/backup.sh]
+              envFrom:
+                - secretRef:
+                    name: observability-garage
+              env:
+                - name: BACKUP_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: BACKUP_KIND
+                  value: metrics
+                - name: RCLONE_CONFIG
+                  value: /dev/null
+                - name: RCLONE_CACHE_DIR
+                  value: /work/cache
+                - name: RCLONE_CONFIG_GARAGE_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_GARAGE_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_GARAGE_ENV_AUTH
+                  value: "true"
+                - name: RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_GARAGE_ENDPOINT
+                  valueFrom:
+                    secretKeyRef:
+                      name: observability-garage
+                      key: S3_ENDPOINT
+                - name: RCLONE_CONFIG_GARAGE_REGION
+                  valueFrom:
+                    secretKeyRef:
+                      name: observability-garage
+                      key: AWS_REGION
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: server-volume-victoria-metrics-0
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: observability-backup-scripts
+            - name: work
+              emptyDir:
+                sizeLimit: 128Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: logs-backup
+  namespace: monitoring
+spec:
+  schedule: "45 3 * * *"
+  timeZone: Etc/UTC
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          initContainers:
+            - name: create-snapshots
+              image: python:3.14.10-alpine3.23
+              command: [python, /scripts/snapshot.py, create]
+              env: &snapshot-env
+                - name: BACKUP_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: SNAPSHOT_URL
+                  value: http://victoria-logs.monitoring.svc.cluster.local:9428
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              volumeMounts: &snapshot-mounts
+                - name: data
+                  mountPath: /storage
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+              resources: &snapshot-resources
+                requests:
+                  cpu: 25m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+            - name: upload-and-retain
+              image: rclone/rclone:1.76.0
+              command: [sh, /scripts/backup.sh]
+              envFrom:
+                - secretRef:
+                    name: observability-garage
+              env:
+                - name: BACKUP_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/job-name']
+                - name: BACKUP_KIND
+                  value: logs
+                - name: RCLONE_CONFIG
+                  value: /dev/null
+                - name: RCLONE_CACHE_DIR
+                  value: /work/cache
+                - name: RCLONE_CONFIG_GARAGE_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_GARAGE_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_GARAGE_ENV_AUTH
+                  value: "true"
+                - name: RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_GARAGE_ENDPOINT
+                  valueFrom:
+                    secretKeyRef:
+                      name: observability-garage
+                      key: S3_ENDPOINT
+                - name: RCLONE_CONFIG_GARAGE_REGION
+                  valueFrom:
+                    secretKeyRef:
+                      name: observability-garage
+                      key: AWS_REGION
+              volumeMounts: *snapshot-mounts
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            - name: cleanup-snapshots
+              image: python:3.14.10-alpine3.23
+              command: [python, /scripts/snapshot.py, cleanup]
+              env: *snapshot-env
+              volumeMounts: *snapshot-mounts
+              resources: *snapshot-resources
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: server-volume-victoria-logs-0
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: observability-backup-scripts
+            - name: work
+              emptyDir:
+                sizeLimit: 128Mi
