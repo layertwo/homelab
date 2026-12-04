@@ -91,6 +91,7 @@ spec:
         maxVersion: VersionTLS13
         sniStrict: true
         curvePreferences:
+          - "X25519MLKEM768"
           - "X25519"
           - "CurveP256"
           - "CurveP384"
