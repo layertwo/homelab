@@ -87,14 +87,13 @@ spec:
 
     tlsOptions:
       default:
-        minVersion: VersionTLS12
+        minVersion: VersionTLS13
         maxVersion: VersionTLS13
         sniStrict: true
         curvePreferences:
           - "X25519MLKEM768"
-          - "X25519"
-          - "CurveP256"
-          - "CurveP384"
+          - "SecP256r1MLKEM768"
+          - "SecP384r1MLKEM1024"
         cipherSuites:
           - "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
           - "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
