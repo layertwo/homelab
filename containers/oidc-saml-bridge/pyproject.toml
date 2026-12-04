@@ -10,7 +10,7 @@ dependencies = [
     "authlib==1.9.11",
     "lxml==6.2.1",
     "signxml==5.4.0",
-    "cryptography==51.0.0",
+    "cryptography==51.0.1",
     "requests==2.34.2",
     "gunicorn==27.0.1",
     "PyJWT==2.15.1",
