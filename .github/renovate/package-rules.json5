@@ -15,7 +15,7 @@
     },
     {
       "description": ["Custom schedule for noisy packages"],
-      "matchDataSources": ["docker", "helm"],
+      "matchDatasources": ["docker", "helm"],
       "matchPackagePatterns": ["cloudnative-pg", "kube-prometheus-stack"],
       "schedule": ["on saturday"]
     },
@@ -49,6 +49,13 @@
       "matchPackagePatterns": ["intel-device"],
       "groupName": "intel-device",
       "groupSlug": "intel-device"
+    },
+    {
+      "description": ["Automerge layertwo repos, images and npm packages"],
+      "matchPackageNames": ["/^(@layertwo\\/|ghcr\\.io\\/layertwo\\/|layertwo\\/)/"],
+      "automerge": true,
+      // repo has allow_auto_merge=false, so merge from Renovate after checks pass
+      "platformAutomerge": false
     }
   ]
 }
