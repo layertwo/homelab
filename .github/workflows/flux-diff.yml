@@ -2,11 +2,9 @@ name: flux-diff
 
 on:
   workflow_dispatch:
+  # no paths filter: a required check must report on every PR or mainline stays blocked
   pull_request:
     branches: [ "mainline" ]
-    paths:
-      - clusters/home/**
-      - .github/workflows/flux-diff.yml
 
 jobs:
 
