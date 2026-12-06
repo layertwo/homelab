@@ -51,11 +51,11 @@
       "groupSlug": "intel-device"
     },
     {
-      "description": ["Automerge layertwo repos, images and npm packages"],
-      "matchPackageNames": ["/^(@layertwo\\/|ghcr\\.io\\/layertwo\\/|layertwo\\/)/"],
+      "description": ["Automerge layertwo container updates"],
+      "matchPackageNames": ["/^ghcr\\.io\\/layertwo\\//"],
+      "matchFileNames": ["clusters/**"],
       "automerge": true,
-      // repo has allow_auto_merge=false, so merge from Renovate after checks pass
-      "platformAutomerge": false
+      "platformAutomerge": true
     }
   ]
 }
