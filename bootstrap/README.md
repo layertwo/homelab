@@ -8,9 +8,18 @@ This is a collection of utilities for bootstrapping my own K3S and allows for re
 
 #### Install `k3sup`
 
+On macOS, install from Homebrew:
+
 ```
-curl -sLS https://get.k3sup.dev | sh
-sudo cp k3sup /usr/local/bin/k3sup
+brew install k3sup
+```
+
+On Linux, download a pinned release for your architecture from
+`https://github.com/alexellis/k3sup/releases`, verify it against the adjacent `.sha256` asset, then
+install it:
+
+```
+sudo install -m 0755 k3sup /usr/local/bin/k3sup
 ```
 
 #### Create k3sup plan
@@ -64,8 +73,12 @@ version) on a healthy server:
 
 ```
 ETCD_VER=v3.6.14
-curl -sL https://github.com/etcd-io/etcd/releases/download/${ETCD_VER}/etcd-${ETCD_VER}-linux-amd64.tar.gz \
-  | tar xz -C /tmp --strip-components=1 etcd-${ETCD_VER}-linux-amd64/etcdctl
+BASE_URL=https://github.com/etcd-io/etcd/releases/download/${ETCD_VER}
+ARCHIVE=etcd-${ETCD_VER}-linux-amd64.tar.gz
+curl -fsSL ${BASE_URL}/${ARCHIVE} -o /tmp/${ARCHIVE}
+curl -fsSL ${BASE_URL}/SHA256SUMS -o /tmp/etcd-SHA256SUMS
+grep " ${ARCHIVE}$" /tmp/etcd-SHA256SUMS | (cd /tmp && sha256sum -c -)
+tar xzf /tmp/${ARCHIVE} -C /tmp --strip-components=1 etcd-${ETCD_VER}-linux-amd64/etcdctl
 
 CRT=/var/lib/rancher/k3s/server/tls/etcd
 sudo /tmp/etcdctl --cacert=$CRT/server-ca.crt --cert=$CRT/client.crt --key=$CRT/client.key \
