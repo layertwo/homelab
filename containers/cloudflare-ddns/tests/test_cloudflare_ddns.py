@@ -4,6 +4,7 @@ import pytest
 from cloudflare.types.dns import AAAARecord, ARecord, PTRRecord
 
 from cloudflare_ddns.main import main
+from cloudflare_ddns.services.external_ip import ExternalIPHandler
 
 
 @pytest.fixture
@@ -132,3 +133,16 @@ def test_happy_path_mismatched_record_type(
     mock_requests_get.return_value = mock_requests_response
     mock_cloudflare_records_list.return_value = [aaaa_record]
     main()
+
+
+def test_external_ip_sources_must_agree(mock_requests_get, mock_requests_response):
+    other_response = MagicMock()
+    other_response.json.return_value = {"ip": "1.1.1.2"}
+    mock_requests_get.side_effect = [mock_requests_response, other_response]
+
+    with pytest.raises(ValueError, match="disagree"):
+        ExternalIPHandler().ip
+
+    assert [call.args[0] for call in mock_requests_get.call_args_list] == list(
+        ExternalIPHandler.sources
+    )

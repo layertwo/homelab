@@ -7,13 +7,19 @@ from cloudflare_ddns.utils import IPAddress, JsonDict
 
 
 class ExternalIPHandler:
-    def _get(self) -> JsonDict:
-        response = requests.get(
-            "https://ifconfig.co/json", headers={"Content-Type": "application/json"}
-        )
+    sources = (
+        "https://api.ipify.org?format=json",
+        "https://ifconfig.co/json",
+    )
+
+    def _get(self, url: str) -> JsonDict:
+        response = requests.get(url, headers={"Content-Type": "application/json"}, timeout=10)
+        response.raise_for_status()
         return response.json()
 
     @cached_property
     def ip(self) -> IPAddress:
-        data = self._get()
-        return ip_address(data["ip"])
+        ips = {ip_address(self._get(url)["ip"]) for url in self.sources}
+        if len(ips) != 1:
+            raise ValueError("external IP sources disagree")
+        return ips.pop()
