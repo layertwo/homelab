@@ -125,7 +125,7 @@ spec:
 
     ingressRoute:
       dashboard:
-        enabled: true
+        enabled: false
         annotations:
           external-dns.kubernetes.io/hostname: "traefik-external.layertwo.dev"
           layertwo.dev/publish: "internal"
