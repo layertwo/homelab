@@ -27,7 +27,7 @@ spec:
       reloader.stakater.com/auto: "true"
     image:
       repository: twinproduction/gatus
-      tag: latest
+      tag: v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
 
     env:
       PUSHOVER_TOKEN:
