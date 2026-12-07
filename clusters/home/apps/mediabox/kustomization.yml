@@ -11,6 +11,7 @@ resources:
   - recyclarr/
   - sonarr/
   - namespace.yml
+  - networkpolicy.yml
   - middleware.yml
   - secrets-oidc.sops.yml
   - secrets-cloudnativepg-r2.sops.yml
