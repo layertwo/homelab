@@ -1,16 +1,6 @@
 ---
 apiVersion: traefik.io/v1alpha1
-kind: ServersTransport
-metadata:
-  name: step-ca
-  namespace: step-ca
-spec:
-  serverName: ca.layertwo.dev
-  rootCAs:
-    - configMap: step-ca-root-ca
----
-apiVersion: traefik.io/v1alpha1
-kind: IngressRoute
+kind: IngressRouteTCP
 metadata:
   name: step-ca
   namespace: step-ca
@@ -23,9 +13,9 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`ca.layertwo.dev`)
-      kind: Rule
+    - match: HostSNI(`ca.layertwo.dev`)
       services:
         - name: step-certificates
           port: 443
-          serversTransport: step-ca
+  tls:
+    passthrough: true

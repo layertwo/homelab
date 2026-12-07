@@ -8,7 +8,7 @@ A self-hosted Smallstep certificate authority in the `step-ca` namespace. It iss
 
 It is currently published only through the internal Traefik instance and internal DNS, so clients must be on the LAN or VPN. To migrate it later, switch the IngressRoute to the external class and publish it through Cloudflare.
 
-Traefik terminates TLS and re-encrypts to step-ca using the CA root. Both hops require TLS 1.3 and prefer hybrid post-quantum key exchange (`X25519MLKEM768` on Traefik, Go's hybrid defaults on step-ca).
+Traefik passes TLS through to step-ca, which serves a certificate from its own intermediate. There is no publicly trusted certificate on this endpoint: `step` verifies it against the CA root pinned in `defaults.json`, and browsers/plain `curl` will reject it unless they trust that root.
 
 ## Pocket ID
 
