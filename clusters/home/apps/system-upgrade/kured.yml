@@ -31,6 +31,9 @@ spec:
       period: "15m"
       concurrency: 1
       drainTimeout: "15m"
+      # cloudnative-pg#11202: primaries that aren't the lowest index never switch over on cordon,
+      # so skip them and let the reboot fail over to the standby.
+      drainPodSelector: "cnpg.io/instanceRole!=primary"
       annotateNodes: true
     resources:
       requests:
