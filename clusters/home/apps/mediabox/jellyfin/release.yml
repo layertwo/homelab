@@ -43,6 +43,8 @@ spec:
               NVIDIA_DRIVER_CAPABILITIES: all
               S6_READ_ONLY_ROOT: "1"
               JELLYFIN_PublishedServerUrl: http://127.0.0.1:8096
+              # Cache on the config volume: tmpfs needs >2GiB just to pass the startup check.
+              JELLYFIN_CACHE_DIR: /config/cache
               MALLOC_TRIM_THRESHOLD_: 100000
             securityContext:
               readOnlyRootFilesystem: true
@@ -104,17 +106,6 @@ spec:
           main:
             jellyfin:
               - path: /config
-      # tmpfs pages count against the 12Gi memory limit, so cap each mount below it; a
-      # runaway transcode then fails on its own mount instead of OOM-killing the pod.
-      cache:
-        enabled: true
-        type: emptyDir
-        medium: Memory
-        sizeLimit: 1Gi
-        advancedMounts:
-          main:
-            jellyfin:
-              - path: /cache
       tmp:
         enabled: true
         type: emptyDir
