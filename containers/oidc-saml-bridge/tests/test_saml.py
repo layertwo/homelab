@@ -288,6 +288,19 @@ class TestSAMLBuilder:
         with pytest.raises(ValueError, match="audience is required"):
             builder.build_response(user_info)
 
+    def test_build_response_missing_email_raises(self, temp_certs):
+        """Test that building response without an email raises ValueError."""
+        cert_path, key_path = temp_certs
+        builder = SAMLBuilder(
+            entity_id="https://bridge.example.com",
+            acs_url="https://sp.example.com/acs",
+            cert_path=cert_path,
+            key_path=key_path,
+        )
+
+        with pytest.raises(ValueError, match="email is required"):
+            builder.build_response({"name": "No Email"}, audience="https://test-audience")
+
 
 class TestParseAuthnRequest:
     """Tests for parse_authn_request function."""
