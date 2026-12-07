@@ -104,11 +104,13 @@ spec:
           main:
             jellyfin:
               - path: /config
+      # tmpfs pages count against the 12Gi memory limit, so cap each mount below it; a
+      # runaway transcode then fails on its own mount instead of OOM-killing the pod.
       cache:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: &limit 8Gi
+        sizeLimit: 1Gi
         advancedMounts:
           main:
             jellyfin:
@@ -117,7 +119,7 @@ spec:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 64Mi
         advancedMounts:
           main:
             jellyfin:
@@ -126,7 +128,7 @@ spec:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 32Mi
         advancedMounts:
           main:
             jellyfin:
@@ -135,16 +137,17 @@ spec:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 16Mi
         advancedMounts:
           main:
             jellyfin:
               - path: /var/run
+      # Holds HLS segments while transcoding; 4Gi covers a throttled 4K remux.
       transcode:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 4Gi
         advancedMounts:
           main:
             jellyfin:
