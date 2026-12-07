@@ -5,3 +5,4 @@ resources:
   - namespace.yml
   - release.yml
   - rbac-forgejo.yml
+  - ingressroute.yml
