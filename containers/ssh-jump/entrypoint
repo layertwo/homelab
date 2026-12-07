@@ -7,7 +7,7 @@ if [ -f /etc/ssh-jump/services ]; then
   while IFS=: read -r name service; do
     [ -n "$name" ] || continue
     case "$name" in \#*) continue ;; esac
-    ip=$(getent hosts "$service" | awk '{print $1; exit}')
+    ip=$(nslookup "$service" 2>/dev/null | awk '/^Name:/{seen=1; next} seen && /^Address:/{print $2; exit}')
     [ -n "$ip" ] || { echo "cannot resolve $service" >&2; exit 1; }
     grep -q " $name$" /etc/hosts || echo "$ip $name" >> /etc/hosts
   done < /etc/ssh-jump/services
