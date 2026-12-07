@@ -5,6 +5,7 @@ resources:
   - namespace.yml
   - release.yml
   - ingressroute.yml
+  - pdb.yml
   - secrets-step-ca.sops.yml
   - public-ca.yml
   - postgres/
