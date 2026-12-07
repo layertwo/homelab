@@ -24,7 +24,7 @@ data:
     AllowTcpForwarding local
     GatewayPorts no
     PermitTunnel no
-    PermitOpen forgejo.layertwo.dev:2222
+    PermitOpen code.layertwo.dev:2222
     MaxStartups 10:30:60
     LoginGraceTime 20
     MaxAuthTries 3
@@ -38,4 +38,4 @@ metadata:
   namespace: ssh-jump
 data:
   services: |
-    forgejo.layertwo.dev:forgejo-ssh.forgejo.svc.cluster.local
+    code.layertwo.dev:forgejo-ssh.forgejo.svc.cluster.local

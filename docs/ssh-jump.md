@@ -24,20 +24,20 @@ no per-service public port, and no per-service DNS record.
 ## Client
 
 ```sshconfig
-Host forgejo.layertwo.dev
+Host code.layertwo.dev
   User git
   Port 2222
   ProxyJump jump@ssh.layertwo.dev:2222
 ```
 
-`forgejo.layertwo.dev` is not in DNS. The jump's `/etc/ssh-jump/services` maps it to
+`code.layertwo.dev` is not in DNS. The jump's `/etc/ssh-jump/services` maps it to
 `forgejo-ssh.forgejo.svc.cluster.local`, so the jump resolves it and opens the connection.
 
 ## Adding a service
 
 Two entries in the `ssh-jump` namespace and one client block:
 
-1. `ssh-jump-services` ConfigMap: `<name>:<service>` (`forgejo.layertwo.dev:forgejo-ssh.forgejo.svc.cluster.local`).
+1. `ssh-jump-services` ConfigMap: `<name>:<service>` (`code.layertwo.dev:forgejo-ssh.forgejo.svc.cluster.local`).
 2. `PermitOpen` in the `ssh-jump-config` ConfigMap: `<name>:<port>`.
 3. A `Host` block on each client, with `ProxyJump jump@ssh.layertwo.dev:2222`.
 

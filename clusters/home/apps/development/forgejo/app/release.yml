@@ -75,7 +75,7 @@ spec:
         server:
           DOMAIN: code.layertwo.dev
           ROOT_URL: https://code.layertwo.dev
-          SSH_DOMAIN: forgejo.layertwo.dev
+          SSH_DOMAIN: code.layertwo.dev
           LANDING_PAGE: explore
           SSH_DISABLE: false
           START_SSH_SERVER: true
