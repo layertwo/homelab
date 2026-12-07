@@ -52,6 +52,7 @@ spec:
           - ALL
 
     replicas: 2
+    # Two replicas, so one may be evicted at a time; the vault stays up on node drains.
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
@@ -71,12 +72,6 @@ spec:
       type: postgresql
       existingSecret: cnpg-vaultwarden-app
       existingSecretKey: uri
-
-    service:
-      sessionAffinity: ClientIP
-      sessionAffinityConfig:
-        clientIP:
-          timeoutSeconds: 10800
 
     domain: https://vault.layertwo.dev
 
