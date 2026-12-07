@@ -1,0 +1,78 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: step-certificates
+  namespace: step-ca
+spec:
+  interval: 30m
+  timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  chart:
+    spec:
+      chart: step-certificates
+      version: 1.30.1
+      sourceRef:
+        kind: HelmRepository
+        name: smallstep
+        namespace: flux-system
+  values:
+    ca:
+      url: https://ca.layertwo.dev
+      dns: ca.layertwo.dev,step-certificates.step-ca.svc.cluster.local,127.0.0.1
+      ssh:
+        enabled: true
+      db:
+        storageClass: sunbeam-nfs-csi
+        size: 1Gi
+      bootstrap:
+        postInitHook: |
+          set -eu
+          CA_CONFIG="$(step path)/config/ca.json"
+          cat > /tmp/ssh-username.tpl <<'TPL'
+          {
+            "type": {{ toJson .Type }},
+            "keyId": {{ required "preferred_username required" .Token.preferred_username | toJson }},
+            "principals": [{{ required "preferred_username required" .Token.preferred_username | toJson }}],
+            "extensions": {},
+            "criticalOptions": {}
+          }
+          TPL
+          step ca provisioner remove pocket-id --ca-config "$CA_CONFIG" >/dev/null 2>&1 || true
+          step ca provisioner add pocket-id \
+            --type OIDC \
+            --client-id step-ca-forgejo \
+            --client-secret "" \
+            --configuration-endpoint https://idp.layertwo.dev/.well-known/openid-configuration \
+            --listen-address :10000 \
+            --group forgejo-ssh \
+            --ssh-template /tmp/ssh-username.tpl \
+            --ssh-user-default-dur 8h \
+            --ssh-user-max-dur 8h \
+            --ca-config "$CA_CONFIG"
+          step ca provisioner update pocket-id \
+            --scope openid --scope email --scope profile --scope groups \
+            --ca-config "$CA_CONFIG"
+          kubectl -n step-ca create configmap step-ca-root-ca \
+            --from-file=ca.crt="$(step path)/certs/root_ca.crt" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          for i in $(seq 1 60); do
+            if kubectl get namespace forgejo >/dev/null 2>&1; then break; fi
+            sleep 5
+          done
+          kubectl -n forgejo create configmap forgejo-ssh-ca \
+            --from-file=ssh_user_ca_key.pub="$(step path)/certs/ssh_user_ca_key.pub" \
+            --dry-run=client -o yaml | kubectl apply -f -
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
