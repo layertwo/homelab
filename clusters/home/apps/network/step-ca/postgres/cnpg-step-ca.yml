@@ -21,8 +21,7 @@ spec:
   bootstrap:
     initdb:
       database: stepca
-      secret:
-        name: secrets-step-ca
+      owner: stepca
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: required
