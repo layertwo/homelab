@@ -16,7 +16,9 @@ The homelab is a GitOps-managed Kubernetes cluster built with K3S, Flux CD, and 
 - [Authentication](authentication.md): Documentation for the authentication setup using Pocket ID
 - [Tunnels](tunnels.md): Self-hosted ngrok-style tunnels behind Pocket ID, reached at `*.w.tunnels.layertwo.dev`
 - [step-ca](step-ca.md): Self-hosted CA issuing Pocket ID-backed short-lived SSH certificates
+- [SSH jump host](ssh-jump.md): One stock-OpenSSH entry point for every SSH service, with step-ca certificates
 - [Backup Strategy](backup-strategy.md): Details about the backup strategy, including VolSync, CloudNative PG backups, and Cloudflare R2
+- [Forgejo SSH](forgejo-ssh.md): Pocket ID-backed short-lived SSH certificates for Git, reached through the jump host
 
 Other core apps without dedicated docs pages yet:
 
