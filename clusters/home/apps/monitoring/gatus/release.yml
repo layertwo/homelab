@@ -122,6 +122,21 @@ spec:
               send-on-resolved: true
               description: "layertwo.dev website is down"
 
+        # Root redirects to Pocket ID, so probe the health path instead.
+        - name: tududi
+          group: external
+          url: https://tasks.layertwo.dev/api/health
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "tududi is down"
+
         - name: immich
           group: media
           url: https://immich.layertwo.dev
@@ -341,6 +356,21 @@ spec:
               send-on-resolved: true
               description: "traefik-internal is down"
 
+        # Every SSH service is reached through this jump host.
+        - name: ssh-jump
+          group: infrastructure
+          url: tcp://ssh.layertwo.dev:2222
+          interval: 1m
+          conditions:
+            - "[CONNECTED] == true"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "ssh jump host is down"
+
         - name: tunnels-control
           group: tunnels
           url: "https://tunnels.layertwo.dev/~!frp"
@@ -370,6 +400,21 @@ spec:
               success-threshold: 2
               send-on-resolved: true
               description: "tunnels sites gateway is down"
+
+        # The tokenless request is rejected by the broker's /authz; 200 would mean the gate is off.
+        - name: tunnels-ssh
+          group: tunnels
+          url: https://ssh.tunnels.layertwo.dev
+          interval: 1m
+          conditions:
+            - "[STATUS] == 403"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "tunnels ssh gateway is down"
 
         - name: tunnels-broker
           group: tunnels
