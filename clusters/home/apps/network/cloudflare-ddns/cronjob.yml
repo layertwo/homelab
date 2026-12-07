@@ -23,9 +23,6 @@ spec:
             securityContext:
               runAsNonRoot: false
               readOnlyRootFilesystem: true
-              #capabilities:
-                #drop:
-                #  - ALL
               privileged: false
               allowPrivilegeEscalation: false
             env:

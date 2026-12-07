@@ -100,7 +100,7 @@ Backup retention varies depending on the importance of the data:
 
 To restore a persistent volume using VolSync:
 
-1. Create a new `VolumeSync` resource with the appropriate source and destination
+1. Create a `ReplicationDestination` for the same restic repository and secret
 2. Wait for the restoration to complete
 3. Verify that the data has been restored correctly
 
