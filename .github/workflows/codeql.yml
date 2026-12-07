@@ -16,12 +16,12 @@ on:
     branches: [ "mainline" ]
     paths:
       - "containers/**"
-      - "cloud/**"
+      - ".github/workflows/**"
   pull_request:
     branches: [ "mainline" ]
     paths:
       - "containers/**"
-      - "cloud/**"
+      - ".github/workflows/**"
   schedule:
     - cron: '15 7 * * 5'
 
