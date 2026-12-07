@@ -94,13 +94,13 @@ clusters/home/apps/<namespace>/
 | `cloud/ollama/` | Ollama LLM server (GPU via `runtimeClassName: nvidia`); models PVC on `local-path` |
 | `cloud/website/` | IngressRoute/redirect for `layertwo.dev`, served from Garage website |
 | `database/` | CloudNative PG and ScyllaDB operators |
-| `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker) |
+| `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker), SSH via the jump host |
 | `home/` | Thin passthrough (Service + IngressRoute) to an external Home Assistant host |
 | `immich/` | Immich app (+ CUDA machine-learning), Postgres, Valkey, VolSync |
 | `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller |
 | `mediabox/` | Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent (Gluetun sidecar), Jellyfin (GPU), FlareSolverr, Recyclarr (+ per-app Postgres) |
 | `monitoring/` | Gatus (+ Postgres) and Goldilocks (VPA recommendations) |
-| `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), Tunnels |
+| `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), SSH jump host, Tunnels |
 | `security/` | Pocket ID (+ Postgres and `oidc-saml-bridge`), Vaultwarden |
 | `system-upgrade/` | System Upgrade Controller, upgrade Plans, node Profiles |
 | `tak/` | CloudTAK (+ PostGIS Postgres) |
@@ -121,12 +121,14 @@ Python images built and published by CI (`ghcr.io/layertwo/<name>:latest`, cosig
 - **cloudflare-ddns**: setuptools project; console script `do-dns-update` updates a Cloudflare A record to the host's external IP. Source in `src/cloudflare_ddns/`, tests in `tests/`.
 - **oidc-saml-bridge**: Flask app served by gunicorn; bridges Pocket ID (OIDC) to AWS IAM Identity Center (SAML). Source in `src/oidc_saml_bridge/`.
 - **reticulum**: uv "deps-only" image shipping `rnsd` (Reticulum transport node) and `lxmd` (LXMF propagation node). No in-repo manifests yet.
+- **ssh-jump**: Alpine + OpenSSH image for the SSH jump host; `jump` account, name mapper, `AuthorizedPrincipalsCommand`.
 
 ### Documentation (`docs/`)
 
 - `README.md`: documentation index
 - `networking.md`, `storage.md`, `backup-strategy.md`, `tunnels.md`
 - `media-stack.md`, `home-automation.md`, `monitoring.md`, `authentication.md`
+- `step-ca.md`, `forgejo-ssh.md`, `ssh-jump.md`: Pocket ID SSH certificates and the jump host
 - `plans/`: dated design/implementation plans (e.g. tunnels)
 
 ### Naming Conventions

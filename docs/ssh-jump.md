@@ -20,6 +20,8 @@ no per-service public port, and no per-service DNS record.
   There are no passwords, no local accounts per user, and no keys to distribute.
 - `PermitOpen` lists the destinations. The jump forwards TCP; it cannot read the SSH session,
   which is end-to-end encrypted between the client and the service.
+- The certificate must carry `permit-port-forwarding`; the step-ca template sets it. A certificate
+  issued before that template change is refused for `-J` until the user runs `step ssh login` again.
 
 ## Client
 
@@ -30,8 +32,10 @@ Host code.layertwo.dev
   ProxyJump jump@ssh.layertwo.dev:2222
 ```
 
-`code.layertwo.dev` is not in DNS. The jump's `/etc/ssh-jump/services` maps it to
-`forgejo-ssh.forgejo.svc.cluster.local`, so the jump resolves it and opens the connection.
+`code.layertwo.dev` is also the web host, so its DNS points at the HTTP edge. The `Host` block is
+what sends SSH through the jump; without it, `ssh code.layertwo.dev` reaches the wrong place. The
+jump's `/etc/ssh-jump/services` maps the name to `forgejo-ssh.forgejo.svc.cluster.local`, so the
+jump resolves it and opens the connection.
 
 ## Adding a service
 
@@ -41,7 +45,7 @@ Two entries in the `ssh-jump` namespace and one client block:
 2. `PermitOpen` in the `ssh-jump-config` ConfigMap: `<name>:<port>`.
 3. A `Host` block on each client, with `ProxyJump jump@ssh.layertwo.dev:2222`.
 
-The image does not change. Restart the Deployment to pick up the ConfigMaps.
+The image does not change. The Deployment carries `reloader.stakater.com/auto`, so ConfigMap changes restart it.
 
 ## Operations
 
