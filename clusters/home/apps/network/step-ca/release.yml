@@ -86,8 +86,8 @@ spec:
                       template: |-
                         {
                           "type": {{ toJson .Type }},
-                          "keyId": {{ required "preferred_username required" .Token.preferred_username | toJson }},
-                          "principals": [{{ required "preferred_username required" .Token.preferred_username | toJson }}],
+                          "keyId": {{ .Token.preferred_username | toJson }},
+                          "principals": [{{ .Token.preferred_username | toJson }}],
                           "extensions": {},
                           "criticalOptions": {}
                         }
