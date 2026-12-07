@@ -468,6 +468,9 @@ spec:
           group: security
           url: https://ca.layertwo.dev/health
           interval: 1m
+          # step-ca serves its own certificate; Gatus does not trust the CA root.
+          client:
+            insecure: true
           conditions:
             - "[STATUS] == 200"
             - "[BODY].status == ok"
