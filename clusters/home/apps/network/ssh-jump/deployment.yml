@@ -6,6 +6,8 @@ metadata:
   namespace: ssh-jump
   labels:
     app.kubernetes.io/name: ssh-jump
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
   replicas: 2
   selector:
