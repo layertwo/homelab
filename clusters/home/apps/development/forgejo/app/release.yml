@@ -11,6 +11,9 @@ spec:
     namespace: flux-system
   interval: 30m
   timeout: 5m
+  dependsOn:
+    - name: step-certificates
+      namespace: step-ca
   install:
     crds: CreateReplace
     remediation:
@@ -35,6 +38,10 @@ spec:
       enabled: true
       create: false
       claimName: gitea-shared-storage-nfs
+
+    service:
+      ssh:
+        port: 2222
 
     gitea:
       podAnnotations:
@@ -67,9 +74,13 @@ spec:
           REPO_INDEXER_ENABLED: true
         server:
           DOMAIN: code.layertwo.dev
-          SSH_DISABLE: true
           ROOT_URL: https://code.layertwo.dev
           LANDING_PAGE: explore
+          SSH_DISABLE: false
+          START_SSH_SERVER: true
+          SSH_PORT: 2222
+          SSH_LISTEN_PORT: 2222
+          SSH_AUTHORIZED_PRINCIPALS_ALLOW: username
         repository:
           DEFAULT_BRANCH: main
           DEFAULT_PRIVATE: true
@@ -141,6 +152,11 @@ spec:
           MERGES: pubkey
 
       additionalConfigFromEnvs:
+        - name: FORGEJO__server__SSH_TRUSTED_USER_CA_KEYS
+          valueFrom:
+            configMapKeyRef:
+              name: forgejo-ssh-ca
+              key: ssh_user_ca_key.pub
         - name: VALKEY_PASSWORD
           valueFrom:
             secretKeyRef:

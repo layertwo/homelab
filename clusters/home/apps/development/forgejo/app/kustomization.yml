@@ -10,4 +10,5 @@ resources:
   - pvc.yml
   - release.yml
   - ingressroute.yml
+  - ingressroutetcp.yml
   - networkpolicy.yml
