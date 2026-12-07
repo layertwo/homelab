@@ -15,6 +15,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
+  IMAGE: ghcr.io/layertwo/cloudflare-ddns:latest
 
 jobs:
 
@@ -93,14 +94,13 @@ jobs:
       with:
         context: containers/cloudflare-ddns
         push: ${{ github.event_name != 'pull_request' }}
-        tags: ghcr.io/layertwo/cloudflare-ddns:latest
-        labels: ${{ steps.meta.outputs.labels }}
+        tags: ${{ env.IMAGE }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
     - name: Sign the published Docker image
       if: ${{ github.event_name != 'pull_request' }}
       env:
-        TAGS: ${{ steps.meta.outputs.tags }}
+        IMAGE_REF: ${{ env.IMAGE }}
         DIGEST: ${{ steps.build-and-push.outputs.digest }}
-      run: echo "${TAGS}" | xargs -I {} cosign sign --yes {}@${DIGEST}
+      run: cosign sign --yes "${IMAGE_REF%%:*}@${DIGEST}"
