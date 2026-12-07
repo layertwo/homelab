@@ -18,3 +18,10 @@ spec:
     services:
     - name: vaultwarden
       port: 80
+      # Keeps one client's REST calls and websocket on the same pod; the pods share no
+      # notification bus, so a pinned client is the only way its own sync stays coherent.
+      sticky:
+        cookie:
+          name: vaultwarden_sticky
+          httpOnly: true
+          secure: true
