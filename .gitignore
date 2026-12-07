@@ -1,2 +1,17 @@
 .worktrees/
 /bootstrap/kubeconfig
+
+# Local bootstrap helpers and their generated output.
+/bootstrap/bootstrap.sh
+/bootstrap/plan.sh
+/bootstrap/kubectl-node_shell
+
+.DS_Store
+.vscode/
+.claude/
+__pycache__/
+*.pyc
+.coverage
+
+# Local working notes, not published.
+docs/superpowers/
