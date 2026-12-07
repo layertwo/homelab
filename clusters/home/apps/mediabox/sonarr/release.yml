@@ -115,11 +115,13 @@ spec:
           main:
             sonarr:
               - path: /config
+      # tmpfs pages count against the 8Gi memory limit, so cap each mount well below it:
+      # a runaway write then fails on that mount instead of OOM-killing the pod.
       tmp:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: &limit 8Gi
+        sizeLimit: 512Mi
         advancedMounts:
           main:
             sonarr:
@@ -128,7 +130,7 @@ spec:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 32Mi
         advancedMounts:
           main:
             sonarr:
@@ -137,7 +139,7 @@ spec:
         enabled: true
         type: emptyDir
         medium: Memory
-        sizeLimit: *limit
+        sizeLimit: 16Mi
         advancedMounts:
           main:
             sonarr:
