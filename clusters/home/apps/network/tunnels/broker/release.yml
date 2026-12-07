@@ -26,6 +26,13 @@ spec:
   values:
     defaultPodOptions:
       automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: broker
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
