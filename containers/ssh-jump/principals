@@ -1,0 +1,13 @@
+#!/bin/sh
+# AuthorizedPrincipalsCommand: accept the certificate's principals for the shared jump account.
+# Invoked as "principals %t %k" (key type and base64 certificate).
+set -eu
+
+cert=$(mktemp)
+trap 'rm -f "$cert"' EXIT
+
+printf '%s %s\n' "$1" "$2" > "$cert"
+ssh-keygen -L -f "$cert" |
+	sed -n '/^[[:space:]]*Principals:/,/^[[:space:]]*Critical Options:/p' |
+	sed '1d;$d' |
+	awk 'NF{print $1}'
