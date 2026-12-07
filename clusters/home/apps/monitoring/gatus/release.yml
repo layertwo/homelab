@@ -464,6 +464,21 @@ spec:
               send-on-resolved: true
               description: "pocket-id is down"
 
+        - name: step-ca
+          group: security
+          url: https://ca.layertwo.dev/health
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+            - "[BODY].status == ok"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "step-ca is down"
+
         - name: saml-bridge
           group: security
           url: https://aws-sso.layertwo.dev/health
