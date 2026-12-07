@@ -93,7 +93,7 @@ clusters/home/apps/<namespace>/
 | `cloud/nextcloud/` | Nextcloud (+ CloudNative PG Postgres, Valkey); S3 primary storage in Garage |
 | `cloud/ollama/` | Ollama LLM server (GPU via `runtimeClassName: nvidia`); models PVC on `local-path` |
 | `cloud/website/` | IngressRoute/redirect for `layertwo.dev`, served from Garage website |
-| `database/` | CloudNative PG, MongoDB, and ScyllaDB operators |
+| `database/` | CloudNative PG and ScyllaDB operators |
 | `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker) |
 | `home/` | Thin passthrough (Service + IngressRoute) to an external Home Assistant host |
 | `immich/` | Immich app (+ CUDA machine-learning), Postgres, Valkey, VolSync |
@@ -208,7 +208,7 @@ Single-component applications:
 
 - **CloudNative PG**: PostgreSQL operator (backs most apps; those needing it back up to R2 via barman)
 - **Valkey**: Redis-compatible cache
-- **MongoDB** and **ScyllaDB** operators (deployed)
+- **ScyllaDB** operator (deployed)
 - **Democratic CSI** (TrueNAS NFS), **VolSync** (PVC backup)
 - **Garage**: S3-compatible object storage (external TrueNAS app)
 
