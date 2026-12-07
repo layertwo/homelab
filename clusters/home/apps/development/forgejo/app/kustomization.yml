@@ -11,3 +11,4 @@ resources:
   - release.yml
   - ingressroute.yml
   - networkpolicy.yml
+  - forgejo-ssh-ca.yml

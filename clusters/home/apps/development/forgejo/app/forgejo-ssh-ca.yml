@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-ssh-ca
+  namespace: forgejo
+data:
+  ssh_user_ca_key.pub: |
+    ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBJCLQ8WZ0gOkthyNI/uJk2eNRkgW8WUGPn01vd5l/yP4leQP617hc2SE4m5OIK/VHmJa+9ts2t0GbZmdYd+Ec5Q=
