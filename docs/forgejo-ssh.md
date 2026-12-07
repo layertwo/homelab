@@ -32,15 +32,15 @@ Host code.layertwo.dev
   ProxyJump jump@ssh.layertwo.dev:2222
 ```
 
-`code.layertwo.dev` has no DNS record; the jump host maps it to Forgejo's in-cluster Service.
-Then clone:
+`code.layertwo.dev` is also the web host; its DNS points at the HTTP edge, so the `Host` block is
+what routes SSH through the jump to Forgejo's in-cluster Service. Then clone:
 
 ```bash
 git clone ssh://git@code.layertwo.dev/owner/repo.git
 ```
 
 `known_hosts` ends up with two keys: the jump host's for `ssh.layertwo.dev` and Forgejo's for
-`code.layertwo.dev`. Both hops authenticate the same certificate; the jump allows only the
+`[code.layertwo.dev]:2222`. Both hops authenticate the same certificate; the jump allows only the
 Forgejo destination, and Forgejo authorizes the certificate principal.
 
 Register that username as an SSH principal in Forgejo under **Settings → SSH / GPG Keys**. Forgejo
@@ -59,7 +59,7 @@ matching principal is removed from the Forgejo account.
 - Forgejo trusts the CA public key from the `forgejo-ssh-ca` ConfigMap; update it if the CA is
   rotated.
 - `SSH_DOMAIN=code.layertwo.dev`, `SSH_PORT=22` (the advertised clone URL) and
-  `SSH_LISTEN_PORT=2222` (the built-in server). The name has no DNS record.
+  `SSH_LISTEN_PORT=2222` (the built-in server). The name is also the web host; the client block routes SSH through the jump.
 - The `forgejo-ssh` Service is ClusterIP; only the `ssh-jump` namespace may reach 2222. The jump
   resolves `forgejo-ssh.forgejo.svc` and maps it to `code.layertwo.dev`; see
   [ssh-jump](ssh-jump.md).
