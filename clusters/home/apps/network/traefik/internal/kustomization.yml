@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - internal-middleware.yml
   - release.yml
+  - pdb.yml

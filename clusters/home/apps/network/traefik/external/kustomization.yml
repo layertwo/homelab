@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - middleware-secure-headers.yml
   - release.yml
+  - pdb.yml

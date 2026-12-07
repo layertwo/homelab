@@ -8,6 +8,7 @@ resources:
   - secrets-host-key.sops.yml
   - deployment.yml
   - service.yml
+  - pdb.yml
   - ingressroutetcp.yml
   - dnsendpoints.yml
   - networkpolicy.yml
