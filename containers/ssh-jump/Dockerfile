@@ -1,6 +1,6 @@
 FROM alpine:3.22
 
-RUN apk add --no-cache openssh-server openssh-client musl-utils \
+RUN apk add --no-cache openssh-server openssh-client \
     && adduser -D -H -h /var/empty -s /sbin/nologin jump \
     && mkdir -p /run/sshd /etc/ssh-jump \
     && passwd -u jump
