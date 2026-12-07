@@ -26,6 +26,12 @@
       "schedule": ["before 4am on the first day of the month"]
     },
     {
+      "description": ["Update tududi twice a month"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/chrisvel\\/tududi$/"],
+      "schedule": ["* * 1,15 * *"]
+    },
+    {
       "matchDatasources": ["terraform-provider"],
       "registryUrls": ["https://registry.opentofu.org"]
     },
