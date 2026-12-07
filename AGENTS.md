@@ -27,7 +27,7 @@ Self-hosted infrastructure for:
 
 ### Architecture
 
-- **Cluster**: K3S — 3 server nodes (`node1`–`node3`, 172.31.0.10–.12) plus a GPU worker (`node-nv1`, 172.31.0.18). Control-plane VIP `172.31.0.19` (kube-vip). `traefik` and `servicelb` are disabled at install; MetalLB replaces klipper-lb.
+- **Cluster**: K3S — four server nodes (`node1`–`node3` at 172.31.0.10–.12, plus `node-nv1` at 172.31.0.18, which carries the GPU), all control planes. Control-plane VIP `172.31.0.19` (kube-vip). `traefik` and `servicelb` are disabled at install; MetalLB replaces klipper-lb.
 - **GitOps**: Flux CD syncs branch `mainline`. HelmReleases plus Kustomize; secrets are SOPS-encrypted.
 - **Networking**: MetalLB (internal 172.31.0.20–.29, external 172.31.0.30–.39), two Traefik instances (internal/external), ExternalDNS (Cloudflare + UniFi), and a custom CoreDNS `layertwo.dev` zone.
 - **Storage**: Democratic CSI → TrueNAS NFS (`sunbeam-nfs-csi`, RWX, default); K3s `local-path` (Ollama models). **No Longhorn.**
