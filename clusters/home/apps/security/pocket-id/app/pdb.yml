@@ -1,13 +1,13 @@
 ---
-# One replica only: HAEnabled has no env binding, so francis caps max-hosts at 1 (pocket-id#1549).
-# minAvailable: 1 on a single replica means ALLOWED DISRUPTIONS 0 -- drain with --disable-eviction.
+# One replica until v3 lifts the single-instance lock (pocket-id#1549), so minAvailable: 1
+# would block every drain. Flip back to minAvailable: 1 once HA gives two replicas.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: pocket-id
   namespace: pocket-id
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: pocket-id
