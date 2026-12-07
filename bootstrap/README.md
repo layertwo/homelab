@@ -89,6 +89,41 @@ Stop the joining node's k3s first, confirm the stale entry shows `IS LEARNER: tr
 the real members are healthy (`endpoint health --cluster`), then `member remove <id>` and
 restart the join. Removing a learner cannot affect quorum — learners do not vote.
 
+#### Demoting a server to a worker
+
+A node leaves etcd only by being reinstalled as an agent; there is no in-place demotion.
+
+```
+# 1. drain
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+
+# 2. stop the server on that node
+ssh <ip> 'sudo systemctl stop k3s'
+
+# 3. remove its etcd member from a healthy server (etcdctl setup above)
+sudo /tmp/etcdctl ... member list -w table
+sudo /tmp/etcdctl ... member remove <id>
+
+# 4. uninstall, and drop the stale Node object
+ssh <ip> 'sudo /usr/local/bin/k3s-uninstall.sh'
+kubectl delete node <node>
+
+# 5. join as an agent: no --server, and none of the server-only --k3s-extra-args
+k3sup join --host <ip> --server-host 172.31.0.10 \
+  --node-token "$(k3sup node-token --host 172.31.0.10 --user $USER --ssh-key ~/.ssh/id_ed25519)" \
+  --user $USER \
+  --k3s-version v1.37.3+k3s1 \
+  --ssh-key ~/.ssh/id_ed25519
+
+# 6. restore labels, then run the new-node checklist below
+kubectl label node <node> location=home
+kubectl uncordon <node>
+```
+
+`k3s-uninstall.sh` deletes `/var/lib/rancher/k3s`, including `local-path` volumes hosted on that
+node. Check `kubectl get pv -o jsonpath='{range .items[*]}{.metadata.name} {.spec.nodeAffinity}{"\n"}{end}'`
+first. Run this outside the kured window (02:00–05:00 UTC) so a pending reboot cannot interrupt it.
+
 #### New-node checklist
 
 A joining node needs these or storage/networking silently misbehaves:
