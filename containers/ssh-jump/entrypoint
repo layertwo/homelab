@@ -1,0 +1,16 @@
+#!/bin/sh
+# Resolve client-facing names to cluster services, then run sshd.
+# /etc/ssh-jump/services has one "<name>:<service>" line per service.
+set -eu
+
+if [ -f /etc/ssh-jump/services ]; then
+  while IFS=: read -r name service; do
+    [ -n "$name" ] || continue
+    case "$name" in \#*) continue ;; esac
+    ip=$(getent hosts "$service" | awk '{print $1; exit}')
+    [ -n "$ip" ] || { echo "cannot resolve $service" >&2; exit 1; }
+    grep -q " $name$" /etc/hosts || echo "$ip $name" >> /etc/hosts
+  done < /etc/ssh-jump/services
+fi
+
+exec /usr/sbin/sshd -D -e
