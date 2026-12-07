@@ -1,0 +1,40 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kured
+  namespace: system-upgrade
+spec:
+  chart:
+    spec:
+      chart: kured
+      sourceRef:
+        kind: HelmRepository
+        name: kured
+        namespace: flux-system
+      version: 6.1.0
+  interval: 60m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # Ubuntu's unattended-upgrades sets the sentinel; kured drains and reboots one node at a time.
+    configuration:
+      timeZone: "Etc/UTC"
+      startTime: "02:00"
+      endTime: "05:00"
+      period: "15m"
+      concurrency: 1
+      drainTimeout: "15m"
+      annotateNodes: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
