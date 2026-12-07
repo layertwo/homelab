@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk add --no-cache openssh-server openssh-client \
     && adduser -D -H -h /var/empty -s /sbin/nologin jump \
