@@ -8,21 +8,11 @@ spec:
   headers:
     browserXssFilter: true
     contentTypeNosniff: true
-    frameDeny: true
     sslRedirect: true
     forceSTSHeader: true
     stsIncludeSubdomains: true
     stsPreload: true
     stsSeconds: 315360000
-    contentSecurityPolicy: |
-      default-src 'none';
-      style-src 'none';
-      form-action 'none';
-      frame-ancestors 'none';
-      script-src 'strict-dynamic' 'nonce-rAnd0m123' 'unsafe-inline' http: https:;
-      object-src 'none';
-      base-uri 'none';
-      require-trusted-types-for 'script';
     accessControlAllowMethods:
       - "GET"
       - "POST"
