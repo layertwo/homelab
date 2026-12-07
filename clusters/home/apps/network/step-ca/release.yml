@@ -30,21 +30,14 @@ spec:
       ssh:
         enabled: true
       db:
-        storageClass: sunbeam-nfs-csi
+        storageClass: local-path
         size: 1Gi
       bootstrap:
         postInitHook: |
           set -eu
           CA_CONFIG="$(step path)/config/ca.json"
-          cat > /tmp/ssh-username.tpl <<'TPL'
-          {
-            "type": {{ toJson .Type }},
-            "keyId": {{ required "preferred_username required" .Token.preferred_username | toJson }},
-            "principals": [{{ required "preferred_username required" .Token.preferred_username | toJson }}],
-            "extensions": {},
-            "criticalOptions": {}
-          }
-          TPL
+          echo 'ewogICJ0eXBlIjoge3sgdG9Kc29uIC5UeXBlIH19LAogICJrZXlJZCI6IHt7IHJlcXVpcmVkICJwcmVmZXJyZWRfdXNlcm5hbWUgcmVxdWlyZWQiIC5Ub2tlbi5wcmVmZXJyZWRfdXNlcm5hbWUgfCB0b0pzb24gfX0sCiAgInByaW5jaXBhbHMiOiBbe3sgcmVxdWlyZWQgInByZWZlcnJlZF91c2VybmFtZSByZXF1aXJlZCIgLlRva2VuLnByZWZlcnJlZF91c2VybmFtZSB8IHRvSnNvbiB9fV0sCiAgImV4dGVuc2lvbnMiOiB7fSwKICAiY3JpdGljYWxPcHRpb25zIjoge30KfQo=' \
+            | base64 -d > /tmp/ssh-username.tpl
           step ca provisioner remove pocket-id --ca-config "$CA_CONFIG" >/dev/null 2>&1 || true
           step ca provisioner add pocket-id \
             --type OIDC \
@@ -64,7 +57,7 @@ spec:
             --from-file=ca.crt="$(step path)/certs/root_ca.crt" \
             --dry-run=client -o yaml | kubectl apply -f -
           for i in $(seq 1 60); do
-            if kubectl get namespace forgejo >/dev/null 2>&1; then break; fi
+            if kubectl -n forgejo auth can-i create configmaps >/dev/null 2>&1; then break; fi
             sleep 5
           done
           kubectl -n forgejo create configmap forgejo-ssh-ca \

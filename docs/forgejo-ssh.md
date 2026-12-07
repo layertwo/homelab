@@ -12,7 +12,7 @@ Create a public OIDC client in Pocket ID:
 - Public client: enabled
 - Client secret: none
 - Callback URLs: `http://127.0.0.1:10000` and `http://localhost:10000`
-- Allowed user groups: `forgejo-ssh`
+- Allowed user groups: `forgejo-ssh` (the group **name**, not the friendly name)
 
 Do not make this client confidential. step-ca uses the authorization-code flow from the user's machine, so there is no client secret to store.
 
@@ -35,7 +35,7 @@ step certificate fingerprint /tmp/root_ca.crt
 
 `step ssh login` opens Pocket ID in a browser. The resulting certificate contains only the user's Pocket ID username as a principal.
 
-Register that exact username as an SSH principal in Forgejo under **Settings → SSH / GPG Keys**. Forgejo is configured with `SSH_AUTHORIZED_PRINCIPALS_ALLOW=username`, so email principals and arbitrary names are rejected.
+The Forgejo username and the Pocket ID username must match exactly. Register that username as an SSH principal in Forgejo under **Settings → SSH / GPG Keys**. Forgejo is configured with `SSH_AUTHORIZED_PRINCIPALS_ALLOW=username`, so email principals and arbitrary names are rejected. Pocket ID usernames are admin-controlled; do not allow users to rename themselves to another person's Forgejo username.
 
 Clone over SSH on the published port:
 
@@ -55,6 +55,8 @@ Removing a user from the `forgejo-ssh` Pocket ID group prevents new certificates
 
 ## Operations
 
-- CA data lives in the `step-certificates` StatefulSet's `database` PVC in namespace `step-ca`.
-- The CA root and SSH user CA are public; the CA keys and passwords are not. Back up the CA PVC and Helm-generated secrets.
+- The CA identity lives in the `step-certificates-config`, `step-certificates-certs`, and `step-certificates-secrets` ConfigMaps plus the two Helm-generated password Secrets in namespace `step-ca`. The PVC holds only the badger certificate/revocation database.
+- Back up all five objects and the PVC. Restoring only the PVC and letting the install-time bootstrap Job run would re-run `step ca init`, generate a new CA, and invalidate every issued certificate and both mirrored public keys.
+- The bootstrap Job runs only on install. Changing the Pocket ID group, template, lifetimes, or CA URL requires a release reinstall, which also regenerates the CA. Treat those values as part of the initial install.
+- The OIDC provisioner also permits x509 issuance. Nothing in this cluster trusts those certificates, but the capability is broader than SSH-only.
 - The step-ca root certificate is mirrored into `step-ca/step-ca-root-ca` for Traefik's backend verification. The SSH user CA public key is mirrored into `forgejo/forgejo-ssh-ca` for Forgejo.
