@@ -146,6 +146,8 @@ class SAMLBuilder:
             raise ValueError("audience is required for SAML response")
 
         email = user_info.get("email", "")
+        if not email:
+            raise ValueError("email is required for SAML response")
         name = user_info.get("name", email)
         groups = user_info.get("groups", [])
 
