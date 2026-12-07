@@ -1,0 +1,8 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cnpg-step-ca.yml
+  - secrets-cloudnativepg-r2.sops.yml
+  - backup.yml
+  - objectstore.yml

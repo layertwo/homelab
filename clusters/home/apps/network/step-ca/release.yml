@@ -1,0 +1,142 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: step-certificates
+  namespace: step-ca
+spec:
+  interval: 30m
+  timeout: 10m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  chart:
+    spec:
+      chart: step-certificates
+      version: 1.30.1
+      sourceRef:
+        kind: HelmRepository
+        name: smallstep
+        namespace: flux-system
+  valuesFrom:
+    - kind: Secret
+      name: secrets-step-ca
+      valuesKey: values.yaml
+  values:
+    # Two replicas share the PostgreSQL backend, so failover is seamless.
+    replicaCount: 2
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: step-certificates
+                app.kubernetes.io/instance: step-certificates
+    inject:
+      enabled: true
+      config:
+        files:
+          ca.json:
+            root: /home/step/certs/root_ca.crt
+            federateRoots: []
+            crt: /home/step/certs/intermediate_ca.crt
+            key: /home/step/secrets/intermediate_ca_key
+            ssh:
+              hostKey: /home/step/secrets/ssh_host_ca_key
+              userKey: /home/step/secrets/ssh_user_ca_key
+            address: :9000
+            dnsNames:
+              - ca.layertwo.dev
+              - step-certificates.step-ca.svc.cluster.local
+              - 127.0.0.1
+            logger:
+              format: json
+            authority:
+              enableAdmin: false
+              provisioners:
+                - type: OIDC
+                  name: pocket-id
+                  clientID: step-ca
+                  clientSecret: ""
+                  configurationEndpoint: https://idp.layertwo.dev/.well-known/openid-configuration
+                  groups:
+                    - ssh-users
+                  listenAddress: :10000
+                  scopes:
+                    - openid
+                    - email
+                    - profile
+                    - groups
+                  claims:
+                    maxUserSSHCertDuration: 8h0m0s
+                    defaultUserSSHCertDuration: 8h0m0s
+                    enableSSHCA: true
+                    disableRenewal: false
+                    allowRenewalAfterExpiry: false
+                    disableSmallstepExtensions: false
+                  options:
+                    x509: {}
+                    ssh:
+                      template: |-
+                        {
+                          "type": {{ toJson .Type }},
+                          "keyId": {{ required "preferred_username required" .Token.preferred_username | toJson }},
+                          "principals": [{{ required "preferred_username required" .Token.preferred_username | toJson }}],
+                          "extensions": {},
+                          "criticalOptions": {}
+                        }
+            tls:
+              cipherSuites: []
+              minVersion: 1.3
+              maxVersion: 1.3
+              renegotiation: false
+          defaults.json:
+            ca-url: https://ca.layertwo.dev
+            ca-config: /home/step/config/ca.json
+            fingerprint: 5987d2397a893f57ce43b048dd83173ab911f4ec75219f65ccc20247f5393e32
+            root: /home/step/certs/root_ca.crt
+      certificates:
+        # intermediate_ca contains the text of the intermediate CA Certificate
+        intermediate_ca: |
+          -----BEGIN CERTIFICATE-----
+          MIIByjCCAW+gAwIBAgIRAPupaSLq9LkDJTvckaN+BF4wCgYIKoZIzj0EAwIwLjER
+          MA8GA1UEChMIbGF5ZXJ0d28xGTAXBgNVBAMTEGxheWVydHdvIFJvb3QgQ0EwHhcN
+          MjYxMjA3MDAzMjE0WhcNMzYxMjA0MDAzMjE0WjA2MREwDwYDVQQKEwhsYXllcnR3
+          bzEhMB8GA1UEAxMYbGF5ZXJ0d28gSW50ZXJtZWRpYXRlIENBMFkwEwYHKoZIzj0C
+          AQYIKoZIzj0DAQcDQgAEKT9lpDswb6bVVHnolxcu8h1PA5u/0cx8kCFXNFm3sJZE
+          Mb0XBmyLezgNbmABXTMCCt2Of0NJFkE/k73xrgK70qNmMGQwDgYDVR0PAQH/BAQD
+          AgEGMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFFyGBSfYJj0Jxm7uHNdJ
+          2isDt8IAMB8GA1UdIwQYMBaAFCQ9bndjsqLotRADQ7WidUnigZ0QMAoGCCqGSM49
+          BAMCA0kAMEYCIQCkW8aZYhUW3Ee05oVhkT01rGx2AaO9Ay1A4aaY4Uc9FAIhAM4Q
+          V6GehiMMNkV/5VlDMdaG4JPBLezjqXi/tcO0iVgQ
+          -----END CERTIFICATE-----
+        # root_ca contains the text of the root CA Certificate
+        root_ca: |
+          -----BEGIN CERTIFICATE-----
+          MIIBnzCCAUagAwIBAgIRAO9wcaMTq+Ae5NlSQhMRLI8wCgYIKoZIzj0EAwIwLjER
+          MA8GA1UEChMIbGF5ZXJ0d28xGTAXBgNVBAMTEGxheWVydHdvIFJvb3QgQ0EwHhcN
+          MjYxMjA3MDAzMjEzWhcNMzYxMjA0MDAzMjEzWjAuMREwDwYDVQQKEwhsYXllcnR3
+          bzEZMBcGA1UEAxMQbGF5ZXJ0d28gUm9vdCBDQTBZMBMGByqGSM49AgEGCCqGSM49
+          AwEHA0IABDD4s75BC5fXeU6VvKeK6CytnXOLjbJ7YZlfwSu/kasq4PAVzhRWmiHj
+          RYlsf7SuBb4YX0WjkrWFle191OC5GrWjRTBDMA4GA1UdDwEB/wQEAwIBBjASBgNV
+          HRMBAf8ECDAGAQH/AgEBMB0GA1UdDgQWBBQkPW53Y7Ki6LUQA0O1onVJ4oGdEDAK
+          BggqhkjOPQQDAgNHADBEAiBbey6n5KYEsftvk8DzxQEZXJLO6WUpqOGhfMg/WnCN
+          +gIgWioX27RFL/Bb+Q0lQvdc2yFzRe9zmCTs5sFX3agE+h8=
+          -----END CERTIFICATE-----
+        # ssh_host_ca contains the text of the public ssh key for the SSH root CA
+        ssh_host_ca: ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBJBE9nnZSxzYeVoLkKCgE9j86hnJFyhEfE90bm/dx+jCkeFjaKG0lzo9OmYhScoUhbOZuEMNQ5ktdXCemWz8vmo=
+        # ssh_user_ca contains the text of the public ssh key for the SSH root CA
+        ssh_user_ca: ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBOBgKUf74TnWRSZO+nLTvGtWR2sHBgjiz8fkjGqP6GRQbIovIQU8aeF0g6ap4bjY9qB77aV4X+Y69M9u0hyYcgk=
+    bootstrap:
+      enabled: false
+      configmaps: false
+      secrets: false
+    ca:
+      db:
+        enabled: false

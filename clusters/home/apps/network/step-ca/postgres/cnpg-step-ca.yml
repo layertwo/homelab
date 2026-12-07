@@ -1,0 +1,34 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cnpg-step-ca
+  namespace: step-ca
+spec:
+  instances: 2
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  enableSuperuserAccess: false
+  postgresql:
+    parameters:
+      wal_compression: zstd
+      archive_timeout: "300s"
+      max_slot_wal_keep_size: "512MB"
+  storage:
+    storageClass: sunbeam-nfs-csi
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: stepca
+      secret:
+        name: secrets-step-ca
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: cloudnativepg-r2
+        serverName: step-ca
