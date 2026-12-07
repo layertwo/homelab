@@ -44,7 +44,7 @@ spec:
           main:
             image:
               repository: docker.io/chrisvel/tududi
-              tag: 2.1.5
+              tag: 2.1.6
             env:
               BASE_URL: https://tasks.layertwo.dev
               TUDUDI_ALLOWED_ORIGINS: https://tasks.layertwo.dev
