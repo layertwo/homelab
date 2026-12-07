@@ -335,20 +335,6 @@ spec:
               send-on-resolved: true
               description: "garage is down"
 
-        - name: traefik-external
-          group: infrastructure
-          url: https://traefik-external.layertwo.dev
-          interval: 1m
-          conditions:
-            - "[STATUS] == 200"
-          alerts:
-            - type: pushover
-              enabled: false
-              failure-threshold: 3
-              success-threshold: 2
-              send-on-resolved: true
-              description: "traefik-external is down"
-
         - name: traefik-internal
           group: infrastructure
           url: https://traefik-internal.layertwo.dev
