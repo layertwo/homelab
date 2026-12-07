@@ -61,14 +61,6 @@ spec:
             name: gatus-truenas
             key: API_KEY
 
-    persistence:
-      config:
-        enabled: true
-        type: hostPath
-        hostPath: /config
-        hostPathType: Directory
-        readOnly: true
-
     service:
       main:
         ports:
