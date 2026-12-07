@@ -55,7 +55,7 @@ Removing a user from the `forgejo-ssh` Pocket ID group prevents new certificates
 
 ## Operations
 
-- The CA identity lives in the `step-certificates-config`, `step-certificates-certs`, and `step-certificates-secrets` ConfigMaps plus the two Helm-generated password Secrets in namespace `step-ca`. The PVC holds only the badger certificate/revocation database.
+- The CA identity lives in the `step-certificates-config`, `step-certificates-certs`, and `step-certificates-secrets` ConfigMaps plus the two Helm-generated password Secrets in namespace `step-ca`. The chart stores the CA private keys in ConfigMaps, so restrict read access to namespace administrators; anyone who can read them can issue certificates. The PVC holds only the badger certificate/revocation database.
 - Back up all five objects and the PVC. Restoring only the PVC and letting the install-time bootstrap Job run would re-run `step ca init`, generate a new CA, and invalidate every issued certificate and both mirrored public keys.
 - The bootstrap Job runs only on install. Changing the Pocket ID group, template, lifetimes, or CA URL requires a release reinstall, which also regenerates the CA. Treat those values as part of the initial install.
 - The OIDC provisioner also permits x509 issuance. Nothing in this cluster trusts those certificates, but the capability is broader than SSH-only.
