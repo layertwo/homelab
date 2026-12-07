@@ -56,7 +56,7 @@ Removing a user from `ssh-users` prevents new certificates. Existing certificate
 
 - The CA is generated once with `step ca init --helm`; the HelmRelease uses the chart's `inject` path, not the deprecated bootstrap Job.
 - CA private keys and the CA password live in the SOPS-encrypted `secrets-step-ca` Secret. Public certificates and the OIDC provisioner config live in `release.yml` and the `public-ca` ConfigMap.
-- step-ca uses a CNPG PostgreSQL cluster (`cnpg-step-ca`, two instances on `sunbeam-nfs-csi`), not Badger. The database DSN is in the same SOPS Secret.
+- step-ca uses a CNPG PostgreSQL cluster (`cnpg-step-ca`, two instances on `sunbeam-nfs-csi`), not Badger. The DSN is in the same SOPS Secret; the password is CNPG's generated `cnpg-step-ca-app` Secret, injected as `PGPASSWORD`.
 - Two step-ca replicas share that database, with required pod anti-affinity across nodes. The chart's "only one replica" note assumes its default per-pod Badger backend; with an external database and injected config, replicas are interchangeable.
 - CNPG backs the database up to R2 through the `cloudnativepg-r2` ObjectStore.
 - Changing the group, template, lifetimes, or CA URL is a normal GitOps edit to `release.yml`; it does not regenerate the CA.
