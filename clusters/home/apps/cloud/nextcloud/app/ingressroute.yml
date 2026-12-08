@@ -21,11 +21,16 @@ spec:
       middlewares:
         - name: ratelimit-login
           namespace: traefik-system
+        - name: inflight-limit
+          namespace: traefik-system
       services:
         - name: nextcloud
           port: 8080
     - match: Host(`cloud.layertwo.dev`)
       kind: Rule
+      middlewares:
+        - name: inflight-limit
+          namespace: traefik-system
       services:
         - name: nextcloud
           port: 8080

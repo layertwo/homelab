@@ -1,0 +1,12 @@
+---
+# Caps concurrent requests per client on hosts reached directly. The websecure
+# entrypoint sets readTimeout 0s for uploads, so a slow client could otherwise
+# hold connections open indefinitely.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: inflight-limit
+  namespace: traefik-system
+spec:
+  inFlightReq:
+    amount: 25
