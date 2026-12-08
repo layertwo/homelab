@@ -1,0 +1,59 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+  namespace: traefik-system
+spec:
+  interval: 60m
+  chart:
+    spec:
+      chart: crowdsec
+      version: 0.24.3
+      sourceRef:
+        kind: HelmRepository
+        name: crowdsec
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # k3s writes CRI-formatted container logs.
+    container_runtime: containerd
+
+    lapi:
+      env:
+        - name: DISABLE_AGENT
+          value: "true"
+        # Seeds the bouncer the Traefik plugin authenticates with.
+        - name: BOUNCER_KEY_traefik
+          valueFrom:
+            secretKeyRef:
+              name: secrets-crowdsec
+              key: lapiKey
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+
+    agent:
+      acquisition:
+        - namespace: traefik-system
+          podName: traefik-external-*
+          program: traefik
+      env:
+        - name: COLLECTIONS
+          value: "crowdsecurity/traefik crowdsecurity/base-http-scenarios crowdsecurity/http-cve"
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 256Mi

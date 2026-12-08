@@ -83,6 +83,7 @@ spec:
             enabled: true
           middlewares:
             - traefik-system-secure-headers-middleware
+            - traefik-system-crowdsec-bouncer
 
     tlsStore:
       default:
@@ -170,3 +171,7 @@ spec:
           moduleName: github.com/sevensolutions/traefik-oidc-auth
           # renovate: datasource=github-releases depName=sevensolutions/traefik-oidc-auth
           version: v0.25.0
+        crowdsec:
+          moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+          # renovate: datasource=github-releases depName=maxlerebourg/crowdsec-bouncer-traefik-plugin
+          version: v1.8.3
