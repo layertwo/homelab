@@ -69,6 +69,7 @@ The custom Cloudflare DDNS container updates DNS records on Cloudflare with the 
 2. External Traefik routes the requests to the appropriate services based on the hostname
 3. Internal requests are routed through the Internal Traefik instance (172.31.0.20)
 4. Both Traefik instances use MetalLB for load balancing
+5. SSH is the exception: WAN 2222 forwards straight to the `ssh-jump` MetalLB VIP (172.31.0.31), so sshd sees the real client IP
 
 ## Security Considerations
 

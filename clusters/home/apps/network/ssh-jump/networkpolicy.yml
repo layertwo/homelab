@@ -12,12 +12,8 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Only the external Traefik instance may reach sshd.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik-system
-      ports:
+    # The Service is exposed directly, so sources are real clients; sshd enforces authentication.
+    - ports:
         - port: 2222
           protocol: TCP
   egress:

@@ -29,7 +29,8 @@ data:
     LoginGraceTime 20
     MaxAuthTries 3
     PerSourcePenalties authfail:60s invaliduser:1h noauth:10s max:24h
-    PerSourcePenaltyExemptList 192.168.255.0/24,192.168.2.0/24,192.168.4.0/24
+    # Exempt kubelet probe sources (pod CIDR) and the LAN/VPN ranges.
+    PerSourcePenaltyExemptList 10.42.0.0/16,192.168.255.0/24,192.168.2.0/24,192.168.4.0/24
     LogLevel VERBOSE
     PidFile /tmp/sshd.pid
 ---
