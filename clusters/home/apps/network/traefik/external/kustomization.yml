@@ -6,6 +6,7 @@ resources:
   - middleware-redirect-https.yml
   - middleware-crowdsec.yml
   - middleware-ratelimit-login.yml
+  - middleware-inflight-limit.yml
   - ingressroute-web-redirect.yml
   - release.yml
   - pdb.yml

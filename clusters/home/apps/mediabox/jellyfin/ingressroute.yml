@@ -22,6 +22,8 @@ spec:
       - name: default-headers-mediabox
       - name: ratelimit-login
         namespace: traefik-system
+      - name: inflight-limit
+        namespace: traefik-system
     services:
     - name: jellyfin-main
       port: 8096
@@ -32,3 +34,5 @@ spec:
       port: 8096
     middlewares:
       - name: default-headers-mediabox
+      - name: inflight-limit
+        namespace: traefik-system

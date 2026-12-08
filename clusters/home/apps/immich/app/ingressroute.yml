@@ -21,12 +21,17 @@ spec:
     middlewares:
       - name: ratelimit-login
         namespace: traefik-system
+      - name: inflight-limit
+        namespace: traefik-system
     services:
     - name: immich-server
       port: 2283
       serversTransport: immich-transport
   - match: Host(`immich.layertwo.dev`)
     kind: Rule
+    middlewares:
+      - name: inflight-limit
+        namespace: traefik-system
     services:
     - name: immich-server
       port: 2283
