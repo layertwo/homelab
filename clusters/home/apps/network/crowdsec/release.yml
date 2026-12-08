@@ -43,6 +43,17 @@ spec:
           memory: 512Mi
 
     agent:
+      # node-nv1 is out of inotify instances (fs.inotify.max_user_instances), and the
+      # file datasource always creates a watcher. Drop this affinity once the node is fixed.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - node-nv1
       acquisition:
         - namespace: traefik-system
           podName: traefik-external-*
