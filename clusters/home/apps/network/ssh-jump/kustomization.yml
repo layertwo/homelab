@@ -9,6 +9,5 @@ resources:
   - deployment.yml
   - service.yml
   - pdb.yml
-  - ingressroutetcp.yml
   - dnsendpoints.yml
   - networkpolicy.yml

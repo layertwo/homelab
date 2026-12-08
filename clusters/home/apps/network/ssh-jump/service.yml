@@ -4,7 +4,13 @@ kind: Service
 metadata:
   name: ssh-jump
   namespace: ssh-jump
+  annotations:
+    metallb.io/address-pool: external
+    metallb.io/loadBalancerIPs: "172.31.0.31"
 spec:
+  type: LoadBalancer
+  # Local keeps the client IP intact, so sshd's PerSourcePenalties ban the offender, not a proxy.
+  externalTrafficPolicy: Local
   selector:
     app.kubernetes.io/name: ssh-jump
   ports:

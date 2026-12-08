@@ -26,6 +26,6 @@ metadata:
 spec:
   endpoints:
     - dnsName: ssh.layertwo.dev
-      recordType: CNAME
+      recordType: A
       targets:
-        - proxy-external.layertwo.dev
+        - 172.31.0.31
