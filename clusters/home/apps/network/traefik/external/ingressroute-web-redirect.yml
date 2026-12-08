@@ -1,0 +1,21 @@
+---
+# Unknown hosts on :80 otherwise get Traefik's default 404, which advertises the origin.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: web-redirect
+  namespace: traefik-system
+  annotations:
+    kubernetes.io/ingress.class: external
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: PathPrefix(`/`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: redirect-https
+      services:
+        - name: traefik-external
+          port: 80
