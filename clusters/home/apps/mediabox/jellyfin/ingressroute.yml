@@ -15,6 +15,16 @@ spec:
   entryPoints:
     - websecure
   routes:
+  - match: Host(`jellyfin.layertwo.dev`) && Path(`/Users/AuthenticateByName`)
+    kind: Rule
+    priority: 100
+    middlewares:
+      - name: default-headers-mediabox
+      - name: ratelimit-login
+        namespace: traefik-system
+    services:
+    - name: jellyfin-main
+      port: 8096
   - match: Host(`jellyfin.layertwo.dev`)
     kind: Rule
     services:

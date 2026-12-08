@@ -5,6 +5,7 @@ resources:
   - middleware-secure-headers.yml
   - middleware-redirect-https.yml
   - middleware-crowdsec.yml
+  - middleware-ratelimit-login.yml
   - ingressroute-web-redirect.yml
   - release.yml
   - pdb.yml

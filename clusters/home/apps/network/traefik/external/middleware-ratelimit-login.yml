@@ -1,0 +1,15 @@
+---
+# For hosts reached directly: the remote address is the real client, so the
+# default source criterion is correct. Proxied hosts use CrowdSec instead,
+# because rate limiting by remote address there would bucket every Cloudflare
+# request per edge IP.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ratelimit-login
+  namespace: traefik-system
+spec:
+  rateLimit:
+    average: 6
+    period: 1m
+    burst: 12
