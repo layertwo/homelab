@@ -28,9 +28,8 @@ spec:
 
     lapi:
       env:
-        - name: DISABLE_AGENT
-          value: "true"
-        # Seeds the bouncer the Traefik plugin authenticates with.
+        # Seeds the bouncer the Traefik plugin authenticates with. The chart
+        # already sets DISABLE_AGENT on the LAPI container.
         - name: BOUNCER_KEY_traefik
           valueFrom:
             secretKeyRef:
