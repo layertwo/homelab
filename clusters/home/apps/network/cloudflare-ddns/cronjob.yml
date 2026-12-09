@@ -53,7 +53,7 @@ spec:
                     optional: false
               - name: ENABLE_PROXY
                 value: "true"
-            image: ghcr.io/layertwo/cloudflare-ddns:latest@sha256:4708a3ac0bb49fe7b3e2eb39c9f2b3d055ec4e092936512e1419b3001f004bef
+            image: ghcr.io/layertwo/cloudflare-ddns:latest@sha256:6a34634a6c83ac9c4b7219610b180941b7c7675bfe3f45ae9eee09a878840280
           restartPolicy: OnFailure
           dnsConfig:
             nameservers:
