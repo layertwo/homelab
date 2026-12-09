@@ -18,7 +18,6 @@ spec:
     remediation:
       retries: 3
   upgrade:
-    cleanupOnFail: true
     remediation:
       strategy: rollback
       retries: 3
@@ -48,6 +47,10 @@ spec:
           podName: traefik-external-*
           program: traefik
           # The k8s log path is a symlink; inotify cannot follow pod replacement.
+          poll_without_inotify: true
+        - namespace: ssh-jump
+          podName: ssh-jump-*
+          program: sshd
           poll_without_inotify: true
       env:
         - name: COLLECTIONS
