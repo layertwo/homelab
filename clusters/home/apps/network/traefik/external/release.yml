@@ -168,4 +168,4 @@ spec:
         crowdsec:
           moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
           # renovate: datasource=github-releases depName=maxlerebourg/crowdsec-bouncer-traefik-plugin
-          version: v1.8.3
+          version: v1.8.4
