@@ -22,6 +22,12 @@ rules:
       - get
       - list
       - create
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+    verbs:
+      - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -58,15 +64,23 @@ spec:
           containers:
             - name: prune
               image: registry.k8s.io/kubectl:v1.37.4
+              # The kubectl image has no shell, so pass the command directly.
               command:
-                - sh
+                - kubectl
+              args:
+                - exec
+                - -n
+                - traefik-system
+                - deploy/crowdsec-lapi
                 - -c
-                - |
-                  set -eu
-                  pod=$(kubectl get pods -n traefik-system -l k8s-app=crowdsec,type=lapi \
-                    -o jsonpath='{.items[0].metadata.name}')
-                  kubectl exec -n traefik-system "$pod" -c crowdsec-lapi -- \
-                    cscli bouncers prune -d 24h --force
+                - crowdsec-lapi
+                - --
+                - cscli
+                - bouncers
+                - prune
+                - -d
+                - 24h
+                - --force
               resources:
                 requests:
                   cpu: 10m
