@@ -6,6 +6,8 @@ metadata:
   namespace: pocket-id
 spec:
   interval: 5m
+  # shortcut: v3 first start runs a one-time DB upgrade, restore 5m default after it lands
+  timeout: 15m
   chart:
     spec:
       chart: app-template
@@ -22,7 +24,8 @@ spec:
     cleanupOnFail: true
     remediation:
       strategy: rollback
-      retries: 3
+      # shortcut: v2 can't run on a v3-migrated DB, so no auto-rollback; restore 3 after the v3 upgrade
+      retries: 0
   values:
     controllers:
       main:
@@ -43,9 +46,8 @@ spec:
               SMTP_PORT: "465"
               SMTP_FROM: "noreply@idp.layertwo.dev"
               SMTP_TLS: "tls"
+              # shortcut: read once by the v3 upgrade into user preferences, remove after it lands
               EMAIL_LOGIN_NOTIFICATION_ENABLED: "false"
-              EMAIL_ONE_TIME_ACCESS_AS_ADMIN_ENABLED: "true"
-              EMAIL_ONE_TIME_ACCESS_AS_UNAUTHENTICATED_ENABLED: "false"
               EMAIL_API_KEY_EXPIRATION_ENABLED: "false"
               DB_CONNECTION_STRING:
                 secretKeyRef:
@@ -83,6 +85,11 @@ spec:
                     port: 1411
                   periodSeconds: 5
                   failureThreshold: 60
+    persistence:
+      cache:
+        type: emptyDir
+        globalMounts:
+          - path: /app/cache
     service:
       main:
         enabled: true
