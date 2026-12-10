@@ -32,7 +32,7 @@ spec:
           main:
             image:
               repository: docker.io/valkey/valkey
-              tag: 9.2.1-alpine
+              tag: 9.2.2-alpine
             command:
               - sh
             args:
