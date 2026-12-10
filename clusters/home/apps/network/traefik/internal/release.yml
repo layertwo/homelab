@@ -20,7 +20,7 @@ spec:
         kind: HelmRepository
         name: traefik
         namespace: flux-system
-      version: 43.1.0
+      version: 43.2.0
   dependsOn:
     - name: cert-manager
       namespace: cert-manager
