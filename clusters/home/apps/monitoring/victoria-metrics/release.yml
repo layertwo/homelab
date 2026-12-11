@@ -1,0 +1,142 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  # Enable only after validating NFS storage and provisioning credentials.
+  suspend: true
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: victoria-metrics-single
+      version: 0.52.0
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    server:
+      fullnameOverride: victoria-metrics
+      mode: statefulSet
+      replicaCount: 1
+      retentionPeriod: 90d
+      terminationGracePeriodSeconds: 120
+      persistentVolume:
+        enabled: true
+        storageClassName: sunbeam-nfs-csi
+        size: 20Gi
+        mountPath: /storage
+        accessModes:
+          - ReadWriteMany
+      podSecurityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      service:
+        type: ClusterIP
+        clusterIP: ""
+        servicePort: 8428
+      ingress:
+        enabled: false
+      extraArgs:
+        envflag.enable: "true"
+        envflag.prefix: VM_
+        loggerFormat: json
+      scrape:
+        enabled: true
+        config:
+          global:
+            scrape_interval: 30s
+            scrape_timeout: 10s
+            external_labels:
+              cluster: home
+          scrape_configs:
+            - job_name: victoria-metrics
+              static_configs:
+                - targets: ["localhost:8428"]
+            - job_name: victoria-logs
+              static_configs:
+                - targets: ["victoria-logs.monitoring.svc.cluster.local:9428"]
+            - job_name: kube-state-metrics
+              static_configs:
+                - targets: ["kube-state-metrics.monitoring.svc.cluster.local:8080"]
+            - job_name: node-exporter
+              kubernetes_sd_configs:
+                - role: endpoints
+                  namespaces:
+                    names: [monitoring]
+              relabel_configs:
+                - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+                  regex: "node-exporter;metrics"
+                  action: keep
+                - source_labels: [__meta_kubernetes_pod_node_name]
+                  target_label: node
+                - source_labels: [__meta_kubernetes_pod_node_name]
+                  target_label: instance
+            - job_name: alloy
+              kubernetes_sd_configs:
+                - role: endpoints
+                  namespaces:
+                    names: [monitoring]
+              relabel_configs:
+                - source_labels: [__meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+                  regex: "alloy;http-metrics"
+                  action: keep
+                - source_labels: [__meta_kubernetes_pod_node_name]
+                  target_label: node
+            - job_name: kubernetes-apiservers
+              scheme: https
+              bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+              tls_config:
+                ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              static_configs:
+                - targets: ["kubernetes.default.svc:443"]
+            - job_name: kubelet
+              scheme: https
+              bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+              tls_config:
+                ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              kubernetes_sd_configs:
+                - role: node
+              relabel_configs:
+                - target_label: __address__
+                  replacement: kubernetes.default.svc:443
+                - source_labels: [__meta_kubernetes_node_name]
+                  target_label: __metrics_path__
+                  replacement: /api/v1/nodes/$1/proxy/metrics
+                - source_labels: [__meta_kubernetes_node_name]
+                  target_label: node
+            - job_name: cadvisor
+              scheme: https
+              honor_timestamps: false
+              bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+              tls_config:
+                ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              kubernetes_sd_configs:
+                - role: node
+              relabel_configs:
+                - target_label: __address__
+                  replacement: kubernetes.default.svc:443
+                - source_labels: [__meta_kubernetes_node_name]
+                  target_label: __metrics_path__
+                  replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+                - source_labels: [__meta_kubernetes_node_name]
+                  target_label: node
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 2Gi

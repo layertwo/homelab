@@ -1,0 +1,19 @@
+{
+  "uid": "homelab-logs",
+  "title": "Homelab logs",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["homelab"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Recent logs — use Explore for filtering and live tail", "type": "logs",
+      "datasource": {"type": "victoriametrics-logs-datasource", "uid": "logs"},
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 18},
+      "options": {"showTime": true, "showLabels": true, "sortOrder": "Descending", "wrapLogMessage": true},
+      "targets": [{"refId": "A", "expr": "*", "queryType": "instant", "editorMode": "code", "maxLines": 1000}]
+    }
+  ]
+}

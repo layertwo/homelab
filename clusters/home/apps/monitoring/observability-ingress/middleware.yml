@@ -1,0 +1,11 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: observability-ingestion
+  namespace: monitoring
+spec:
+  basicAuth:
+    secret: observability-ingestion
+    removeHeader: true
+    realm: telemetry ingestion
