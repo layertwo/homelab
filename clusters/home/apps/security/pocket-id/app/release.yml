@@ -26,6 +26,9 @@ spec:
   values:
     controllers:
       main:
+        # shortcut: Recreate makes the HA cutover one restart; switch to RollingUpdate once both replicas run
+        strategy: Recreate
+        replicas: 2
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -40,6 +43,12 @@ spec:
               ALLOW_USER_SIGNUPS: "withToken"
               TRUST_PROXY: "true"
               FILE_BACKEND: "database"
+              HA_ENABLED: "true"
+              # Replicas dial each other on the pod IP rather than guessing an interface
+              CLUSTER_ADDRESS:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
               SMTP_PORT: "465"
               SMTP_FROM: "noreply@idp.layertwo.dev"
               SMTP_TLS: "tls"
@@ -64,6 +73,10 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
+            ports:
+              - name: cluster
+                containerPort: 1414
+                protocol: UDP
             probes:
               readiness:
                 enabled: true
@@ -84,6 +97,15 @@ spec:
                     port: 1411
     defaultPodOptions:
       automountServiceAccountToken: false
+      # Prefer a node without a replica, so one node failing doesn't stop both
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: pocket-id
+              app.kubernetes.io/instance: pocket-id
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
