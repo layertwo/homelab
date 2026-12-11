@@ -93,3 +93,48 @@ spec:
       serversTransport: garage-transport
   tls:
     secretName: s3-website-layertwo-dev-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: garage-admin-oidc
+  namespace: garage
+spec:
+  plugin:
+    oidc:
+      Secret: "urn:k8s:secret:secrets-garage-admin-oidc:pluginSecret"
+      Provider:
+        Url: "https://idp.layertwo.dev/"
+        ClientId: "urn:k8s:secret:secrets-garage-admin-oidc:clientId"
+        ClientSecret: "urn:k8s:secret:secrets-garage-admin-oidc:clientSecret"
+        UsePkce: true
+      Scopes: ["openid", "profile", "groups"]
+      CookieNamePrefix: "__Secure-garage-admin"
+      Authorization:
+        # Re-check group membership on every request, not only when the token was minted
+        CheckOnEveryRequest: true
+        AssertClaims:
+          - Name: groups
+            AnyOf: ["garage-admins"]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: garage-admin
+  namespace: garage
+  annotations:
+    external-dns.kubernetes.io/hostname: "garage-admin.layertwo.dev"
+    external-dns.kubernetes.io/target: "proxy-external.layertwo.dev"
+    layertwo.dev/publish: "all"
+    kubernetes.io/ingress.class: external
+spec:
+  entryPoints:
+    - websecure
+  routes:
+  - match: Host(`garage-admin.layertwo.dev`)
+    kind: Rule
+    middlewares:
+    - name: garage-admin-oidc
+    services:
+    - name: garage-truenas
+      port: web-admin

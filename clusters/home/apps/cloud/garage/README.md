@@ -12,6 +12,16 @@ itself, not via `kubectl exec` — there's no in-cluster pod anymore. Open a
 shell on the app in the TrueNAS UI and run `garage` directly (no alias
 needed, it's already on the container's `PATH`).
 
+## Admin UI
+
+The Garage web UI runs on the TrueNAS app and is published at
+`https://garage-admin.layertwo.dev` through the internal Traefik, gated by
+Pocket ID for the `garage-admins` group. The TrueNAS app exposes the UI on
+port 30190 (`web-admin`).
+
+Pocket ID client `garage-admin` uses callback
+`https://garage-admin.layertwo.dev/oidc/callback`.
+
 ## Cluster layout
 
 ### Initial setup (first deploy)

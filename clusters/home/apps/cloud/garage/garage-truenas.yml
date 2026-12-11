@@ -11,6 +11,8 @@ spec:
       port: 30188
     - name: web
       port: 30189
+    - name: web-admin
+      port: 30190
 ---
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice
@@ -26,6 +28,9 @@ ports:
     protocol: TCP
   - name: web
     port: 30189
+    protocol: TCP
+  - name: web-admin
+    port: 30190
     protocol: TCP
 endpoints:
   - addresses:
