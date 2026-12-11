@@ -23,7 +23,12 @@ spec:
       strategy: rollback
       retries: 3
   values:
+    # No JSON sink or stdout sidecar: ~4 GB/day per node bought ~18 min of
+    # history. Events are pull-only over gRPC (`tetra getevents`).
+    export:
+      mode: ""
     tetragon:
+      exportFilename: ""
       # Capabilities on exec events: what makes a privileged exec visible.
       enableProcessCred: true
       # Nothing scrapes, and the agent is on hostNetwork.
