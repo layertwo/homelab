@@ -7,7 +7,6 @@ metadata:
 spec:
   schedule: "15 3 * * *"
   timeZone: Etc/UTC
-  suspend: true
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 1
@@ -120,7 +119,6 @@ metadata:
 spec:
   schedule: "45 3 * * *"
   timeZone: Etc/UTC
-  suspend: true
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 1

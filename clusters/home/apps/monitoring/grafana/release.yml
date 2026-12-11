@@ -5,7 +5,6 @@ metadata:
   name: grafana
   namespace: monitoring
 spec:
-  suspend: true
   interval: 30m
   timeout: 10m
   chart:
