@@ -97,7 +97,7 @@ clusters/home/apps/<namespace>/
 | `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker), SSH via the jump host |
 | `home/` | Thin passthrough (Service + IngressRoute) to an external Home Assistant host |
 | `immich/` | Immich app (+ CUDA machine-learning), Postgres, Valkey, VolSync |
-| `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller |
+| `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller, tetragon |
 | `mediabox/` | Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent (Gluetun sidecar), Jellyfin (GPU), FlareSolverr, Recyclarr (+ per-app Postgres) |
 | `monitoring/` | Gatus (+ Postgres) and Goldilocks (VPA recommendations) |
 | `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), SSH jump host, Tunnels |
