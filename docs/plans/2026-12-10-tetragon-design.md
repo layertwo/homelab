@@ -42,8 +42,9 @@ Events are read live from the agent's stdout export.
   scrapes, and the agent listens on `hostNetwork`, so the port would be exposed for nothing.
 - gRPC keeps its default unix socket (`/var/run/tetragon/tetragon.sock`); no TCP listener, no TLS
   scaffolding.
-- Export lists left at chart defaults: exec/kprobe/uprobe events out, kube-system and health checks
-  out. `export.mode: stdout`, so events land in the `export-stdout` sidecar log.
+- No file sink and no stdout sidecar: measured ~4 GB/day per node of writes for ~18 minutes of
+  history, mostly health-check noise. Events are pull-only over the gRPC unix socket
+  (`tetra getevents`), which shows the live stream and costs nothing when nobody is watching.
 - `tetragon.enableProcessCred: true` so exec events carry UID/capabilities; that is what makes a
   privileged exec visible without writing a policy.
 - Requests only, no memory limit: an OOM-killed security agent stops collecting silently.
@@ -63,13 +64,11 @@ No `kustomization.yml`: Flux auto-detects the tree, as it does for `kube-system/
 
 - `flux reconcile kustomization apps`, then `kubectl -n kube-system rollout status ds/tetragon`:
   4 agent pods, one per node.
-- `kubectl -n kube-system logs ds/tetragon -c export-stdout | tail`: events with non-empty
-  `namespace` and `pod` fields. Empty ones mean CRI needs the k3s socket path.
 - `kubectl -n kube-system exec ds/tetragon -c tetragon -- tetra getevents -o compact` shows a live
-  exec while running `kubectl exec` against an app pod.
+  exec with a non-empty namespace and pod. Empty ones mean CRI needs the k3s socket path.
 
 ## Risks
 
 - Privileged DaemonSet on all nodes; the blast radius of a Tetragon bug is the node.
-- Events live only in kubelet-rotated pod logs, so there is no history after a few days and no
-  alerting. This is accepted for the first iteration.
+- Nothing is recorded: no history and no alerting, only a live stream on demand. Accepted for the
+  first iteration.
