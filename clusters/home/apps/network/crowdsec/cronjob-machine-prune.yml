@@ -1,0 +1,47 @@
+---
+# The chart's init container re-registers the agent on every pod restart and
+# the LAPI rejects a machine that already exists. Prune stale machines so the
+# init container can register again after a node reboot.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: machine-prune
+  namespace: traefik-system
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: crowdsec-prune
+          restartPolicy: Never
+          containers:
+            - name: prune
+              image: registry.k8s.io/kubectl:v1.37.4
+              command:
+                - kubectl
+              args:
+                - exec
+                - -n
+                - traefik-system
+                - deploy/crowdsec-lapi
+                - -c
+                - crowdsec-lapi
+                - --
+                - cscli
+                - machines
+                - prune
+                - -d
+                - 10m
+                - --force
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
