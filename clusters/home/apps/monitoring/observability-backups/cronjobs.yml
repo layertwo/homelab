@@ -53,7 +53,7 @@ spec:
                   memory: 512Mi
           containers:
             - name: commit-and-retain
-              image: rclone/rclone:1.76.0
+              image: rclone/rclone:1.76.1
               command: [sh, /scripts/backup.sh]
               envFrom:
                 - secretRef:
@@ -165,7 +165,7 @@ spec:
                 limits:
                   memory: 128Mi
             - name: upload-and-retain
-              image: rclone/rclone:1.76.0
+              image: rclone/rclone:1.76.1
               command: [sh, /scripts/backup.sh]
               envFrom:
                 - secretRef:
