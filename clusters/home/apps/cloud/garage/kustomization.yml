@@ -6,3 +6,4 @@ resources:
   - cert.yml
   - ingressroute.yml
   - garage-truenas.yml
+  - secrets-garage-admin-oidc.sops.yml
