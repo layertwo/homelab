@@ -1,6 +1,5 @@
 ---
-# One replica until v3 lifts the single-instance lock (pocket-id#1549), so minAvailable: 1
-# would block every drain. Flip back to minAvailable: 1 once HA gives two replicas.
+# Two replicas, so a drain may take one and the IdP keeps serving.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
