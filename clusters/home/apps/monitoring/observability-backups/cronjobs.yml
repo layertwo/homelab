@@ -138,7 +138,7 @@ spec:
             fsGroup: 1000
           initContainers:
             - name: create-snapshots
-              image: python:3.14.10-alpine3.23
+              image: python:3.15.2-alpine3.23
               command: [python, /scripts/snapshot.py, create]
               env: &snapshot-env
                 - name: BACKUP_ID
@@ -208,7 +208,7 @@ spec:
                   memory: 256Mi
           containers:
             - name: cleanup-snapshots
-              image: python:3.14.10-alpine3.23
+              image: python:3.15.2-alpine3.23
               command: [python, /scripts/snapshot.py, cleanup]
               env: *snapshot-env
               volumeMounts: *snapshot-mounts
