@@ -108,7 +108,7 @@ spec:
           ENABLE_PASSKEY_AUTHENTICATION: false
           ENABLE_PASSWORD_SIGNIN_FORM: false
           SHOW_REGISTRATION_BUTTON: false
-          REQUIRE_SIGNIN_VIEW: true
+          REQUIRE_SIGNIN_VIEW: false
         cron:
           ENABLED: true
 
