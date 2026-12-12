@@ -50,6 +50,8 @@ spec:
           - noatime
           # v4.0 has no sessions/slotting, so a single mount serialises I/O.
           - nfsvers=4.1
+          # Parallel TCP; git's small-file writes are metadata round-trip bound.
+          - nconnect=8
         secrets:
           provisioner-secret: null
           controller-publish-secret: null
