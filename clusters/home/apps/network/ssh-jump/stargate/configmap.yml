@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stargate-config
+  namespace: ssh-jump
+data:
+  services: |
+    # Destinations come from annotated Services.
+  policies.cedar: |
+    @id("ssh-users-git") permit (principal in Group::"ssh-users", action == Action::"connect", resource in DestinationClass::"git");
