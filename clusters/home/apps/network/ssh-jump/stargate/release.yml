@@ -43,6 +43,7 @@ spec:
               STARGATE_CA: /etc/stargate/ca/ssh_user_ca_key.pub
               STARGATE_SERVICES: /etc/stargate/config/services
               STARGATE_CEDAR_POLICY: /etc/stargate/config/policies.cedar
+              STARGATE_K8S_WATCH: "true"
               DIRECTORY_URL: https://idp.layertwo.dev
               DIRECTORY_USERS_PATH: /api/admin/users?search={principal}
               DIRECTORY_GROUPS_FIELD: userGroups
@@ -87,7 +88,7 @@ spec:
                     port: health
                   periodSeconds: 10
     defaultPodOptions:
-      automountServiceAccountToken: false
+      automountServiceAccountToken: true
       terminationGracePeriodSeconds: 40
       securityContext:
         runAsNonRoot: true
@@ -119,13 +120,28 @@ spec:
             port: 2222
             targetPort: 2222
             protocol: TCP
-    configMaps:
-      config:
-        data:
-          services: |
-            code.layertwo.dev:forgejo-ssh.forgejo.svc.cluster.local
-          policies.cedar: |
-            @id("ssh-users-code") permit (principal in Group::"ssh-users", action == Action::"connect", resource == Destination::"code.layertwo.dev");
+    rbac:
+      roles:
+        services:
+          type: ClusterRole
+          rules:
+            - apiGroups:
+                - ""
+              resources:
+                - services
+              verbs:
+                - get
+                - list
+                - watch
+      bindings:
+        services:
+          type: ClusterRoleBinding
+          roleRef:
+            identifier: services
+          subjects:
+            - kind: ServiceAccount
+              name: stargate
+              namespace: ssh-jump
     persistence:
       hostkey:
         type: secret
@@ -143,7 +159,7 @@ spec:
             readOnly: true
       config:
         type: configMap
-        identifier: config
+        name: stargate-config
         defaultMode: 420
         globalMounts:
           - path: /etc/stargate/config
@@ -180,4 +196,16 @@ spec:
                       kubernetes.io/metadata.name: traefik-system
               ports:
                 - port: 443
+                  protocol: TCP
+            - to:
+                - ipBlock:
+                    cidr: 10.43.0.1/32
+              ports:
+                - port: 443
+                  protocol: TCP
+            - to:
+                - ipBlock:
+                    cidr: 172.31.0.0/24
+              ports:
+                - port: 6443
                   protocol: TCP

@@ -27,9 +27,12 @@ The login is always `jump`; the certificate principal is the user. The certifica
 
 ## Policy
 
-- Destinations come from the chart-managed `stargate` ConfigMap services file.
-- Current destination: `code.layertwo.dev` -> `forgejo-ssh.forgejo.svc.cluster.local:2222`.
-- The Cedar policy permits `Group::"ssh-users"` to `Destination::"code.layertwo.dev"`.
+- Destinations are discovered from annotated Kubernetes Services; the services file is empty.
+- The Forgejo SSH Service (`forgejo-ssh`) carries:
+  `stargate.layertwo.dev/destination: code.layertwo.dev` and
+  `stargate.layertwo.dev/destination-class: git`.
+- Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`.
+- The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"`.
 - Unknown users, directory errors, unknown destinations, and Cedar errors deny.
 
 ## Pocket ID client
@@ -52,8 +55,10 @@ Stargate requests `resource=https://idp.layertwo.dev/api` and `scope=users:read`
 
 Files live in `clusters/home/apps/network/ssh-jump/stargate/`.
 
-- `release.yml` is an app-template HelmRelease for the Deployment, Service, PDB, ConfigMap, and
-  NetworkPolicy. The SOPS Secret and DNSEndpoint stay separate.
+- `release.yml` is an app-template HelmRelease for the Deployment, Service, PDB, NetworkPolicy,
+  and RBAC for Service discovery.
+- `configmap.yml` holds the static services file and Cedar policy. The SOPS Secret and DNSEndpoint
+  stay separate.
 - Two replicas, non-root UID/GID 65532, read-only root, no capabilities, RuntimeDefault seccomp.
 - Reuses the `ssh-jump-host-key` Secret and `ssh-jump-ca` ConfigMap.
 - No PROXY protocol; the Service sends client connections directly.
@@ -69,6 +74,8 @@ kubectl -n ssh-jump get svc stargate
 ```
 
 Logs are JSON and include one audit line per decision.
+
+To add a destination, annotate a ClusterIP Service; the watcher picks it up without a restart.
 
 ## Testing
 

@@ -50,6 +50,9 @@ spec:
     service:
       ssh:
         port: 2222
+        annotations:
+          stargate.layertwo.dev/destination: code.layertwo.dev
+          stargate.layertwo.dev/destination-class: git
 
     gitea:
       podAnnotations:
