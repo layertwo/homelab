@@ -53,7 +53,12 @@ spec:
                 sed -i -e "s|^  envs:$|  envs:\n    DOCKER_HOST: tcp://localhost:2376\n    DOCKER_TLS_VERIFY: 1\n    DOCKER_CERT_PATH: /certs/client|" /data/config.yml ;
                 sed -i -e "s|^  options:|  options: -v /certs/client:/certs/client|" /data/config.yml ;
                 sed -i -e "s|  valid_volumes: \[\]$|  valid_volumes:\n    - /certs/client|" /data/config.yml ;
-                sed -i -e "s|  labels: \[\]$|  labels:\n    - \"ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-24.04\"\n    - \"ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04\"|" /data/config.yml
+                sed -i -e "s|  labels: \[\]$|  labels:\n    - \"ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-24.04\"\n    - \"ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04\"|" /data/config.yml ;
+                sed -i -e "s|^  external_server: \"\"$|  external_server: http://forgejo-runner-cache:8080/|" /data/config.yml ;
+                # CACHE_SECRET stays hex: substituted unescaped into the next sed.
+                sed -i -e "s|^  secret: \"\"$|  secret: $CACHE_SECRET|" /data/config.yml ;
+                grep -q "^  external_server: http://forgejo-runner-cache:8080/$" /data/config.yml \
+                  || echo "WARN: cache external_server not set, runners fall back to per-pod cache" >&2
             env:
               RUNNER_NAME:
                 valueFrom:

@@ -1,0 +1,82 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo-runner-cache
+  namespace: forgejo
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # One replica only: the cache is a bbolt DB with an exclusive lock, shared pods would crash-loop.
+    controllers:
+      cache:
+        pod:
+          annotations:
+            reloader.stakater.com/auto: "true"
+        containers:
+          cache:
+            image:
+              repository: code.forgejo.org/forgejo/runner
+              tag: 13.3.0
+            command:
+              - /bin/bash
+              - -c
+            args:
+              - |
+                exec forgejo-runner cache-server --dir /data --port 8080 --secret "$CACHE_SECRET"
+            env:
+              - name: CACHE_SECRET
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-forgejo-runner
+                    key: CACHE_SECRET
+            probes:
+              readiness:
+                enabled: true
+                type: TCP
+                port: 8080
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              privileged: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              seccompProfile:
+                type: RuntimeDefault
+            resources:
+              requests:
+                memory: 32Mi
+                cpu: 10m
+              limits:
+                memory: 256Mi
+    service:
+      main:
+        ports:
+          http:
+            port: 8080
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: sunbeam-nfs-csi
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        globalMounts:
+          - path: /data
