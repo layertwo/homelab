@@ -106,31 +106,29 @@ spec:
               scheme: https
               bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
               tls_config:
-                ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                # Kubelet certs are self-signed; the apiserver proxy did not verify them either.
+                insecure_skip_verify: true
               kubernetes_sd_configs:
                 - role: node
               relabel_configs:
-                - target_label: __address__
-                  replacement: kubernetes.default.svc:443
-                - source_labels: [__meta_kubernetes_node_name]
-                  target_label: __metrics_path__
-                  replacement: /api/v1/nodes/$1/proxy/metrics
+                - source_labels: [__meta_kubernetes_node_address_InternalIP]
+                  target_label: __address__
+                  replacement: $1:10250
                 - source_labels: [__meta_kubernetes_node_name]
                   target_label: node
             - job_name: cadvisor
               scheme: https
+              metrics_path: /metrics/cadvisor
               honor_timestamps: false
               bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
               tls_config:
-                ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                insecure_skip_verify: true
               kubernetes_sd_configs:
                 - role: node
               relabel_configs:
-                - target_label: __address__
-                  replacement: kubernetes.default.svc:443
-                - source_labels: [__meta_kubernetes_node_name]
-                  target_label: __metrics_path__
-                  replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+                - source_labels: [__meta_kubernetes_node_address_InternalIP]
+                  target_label: __address__
+                  replacement: $1:10250
                 - source_labels: [__meta_kubernetes_node_name]
                   target_label: node
       resources:
