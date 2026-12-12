@@ -1,0 +1,14 @@
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: stargate-internal
+  namespace: ssh-jump
+  annotations:
+    layertwo.dev/publish: internal
+spec:
+  endpoints:
+    - dnsName: stargate.layertwo.dev
+      recordType: A
+      targets:
+        - 172.31.0.33
