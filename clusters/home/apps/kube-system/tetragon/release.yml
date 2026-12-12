@@ -23,6 +23,8 @@ spec:
       strategy: rollback
       retries: 3
   values:
+    # Without this the agent is evicted first when a node runs out of memory.
+    priorityClassName: system-node-critical
     # No JSON sink or stdout sidecar: ~4 GB/day per node bought ~18 min of
     # history. Events are pull-only over gRPC (`tetra getevents`).
     export:
