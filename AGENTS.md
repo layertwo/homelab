@@ -100,7 +100,7 @@ clusters/home/apps/<namespace>/
 | `kube-system/` | CoreDNS custom zone, democratic-csi, descheduler, Intel device plugin, kube-vip, node-feature-discovery, reloader, snapshot-controller, tetragon |
 | `mediabox/` | Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent (Gluetun sidecar), Jellyfin (GPU), FlareSolverr, Recyclarr (+ per-app Postgres) |
 | `monitoring/` | Gatus (+ Postgres) and Goldilocks (VPA recommendations) |
-| `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), SSH jump host, Tunnels |
+| `network/` | Cloudflare DDNS, ExternalDNS (Cloudflare + UniFi), MetalLB, Traefik (internal/external), SSH jump host, Stargate test gateway, Tunnels |
 | `security/` | Pocket ID (+ Postgres and `oidc-saml-bridge`), Vaultwarden |
 | `system-upgrade/` | System Upgrade Controller, upgrade Plans, node Profiles |
 | `tak/` | CloudTAK (+ PostGIS Postgres) |

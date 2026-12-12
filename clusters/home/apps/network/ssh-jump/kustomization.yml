@@ -11,3 +11,4 @@ resources:
   - pdb.yml
   - dnsendpoints.yml
   - networkpolicy.yml
+  - stargate
