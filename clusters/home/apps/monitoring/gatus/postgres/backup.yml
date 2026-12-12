@@ -5,7 +5,8 @@ metadata:
   name: gatus-backup
   namespace: monitoring
 spec:
-  schedule: "@daily"
+  # UTC. 02:30 Pacific, after the VolSync window.
+  schedule: "0 30 10 * * *"
   immediate: true
   backupOwnerReference: self
   cluster:
