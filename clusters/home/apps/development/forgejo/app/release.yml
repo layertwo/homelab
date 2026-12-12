@@ -39,6 +39,14 @@ spec:
       create: false
       claimName: gitea-shared-storage-nfs
 
+    # Merge scratch (a full checkout per merge) belongs on pod-local disk, not NFS.
+    extraVolumes:
+      - name: tmp
+        emptyDir: {}
+    extraContainerVolumeMounts:
+      - name: tmp
+        mountPath: /data/tmp
+
     service:
       ssh:
         port: 2222
