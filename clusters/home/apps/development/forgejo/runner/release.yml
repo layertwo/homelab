@@ -130,6 +130,39 @@ spec:
                 cpu: 100m
               limits:
                 memory: 4Gi
+          # DinD layers live in overlay and otherwise grow until the node fills.
+          prune:
+            image:
+              repository: docker
+              tag: 29.10.2-dind
+            command:
+              - /bin/sh
+              - -c
+            args:
+              - |
+                while : ; do
+                  sleep 21600 ;
+                  docker builder prune -af --filter until=72h || true ;
+                  docker image prune -f || true ;
+                done
+            env:
+              DOCKER_HOST:
+                value: tcp://localhost:2376
+              DOCKER_CERT_PATH:
+                value: /certs/client
+              DOCKER_TLS_VERIFY:
+                value: "1"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                memory: 16Mi
+                cpu: 10m
+              limits:
+                memory: 64Mi
 
     persistence:
       runner-data:
@@ -140,6 +173,15 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /certs
+      # Node-local so DinD layers survive pod restarts and are easy to inspect.
+      docker-data:
+        type: hostPath
+        hostPath: /var/lib/forgejo-dind
+        hostPathType: DirectoryOrCreate
+        advancedMounts:
+          main:
+            dind:
+              - path: /var/lib/docker
       tmp:
         type: emptyDir
         advancedMounts:
@@ -148,12 +190,11 @@ spec:
               - path: /tmp
 
     defaultPodOptions:
+      # One runner per node: replicas share the node-local /var/lib/docker path.
       affinity:
         podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                topologyKey: kubernetes.io/hostname
-                labelSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: forgejo-runner
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: forgejo-runner

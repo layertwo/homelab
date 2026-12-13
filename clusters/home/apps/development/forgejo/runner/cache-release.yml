@@ -63,10 +63,10 @@ spec:
                 type: RuntimeDefault
             resources:
               requests:
-                memory: 32Mi
+                memory: 128Mi
                 cpu: 10m
               limits:
-                memory: 256Mi
+                memory: 2Gi
     service:
       main:
         ports:
@@ -74,8 +74,9 @@ spec:
             port: 8080
     persistence:
       data:
+        # bbolt mmaps the file; NFS breaks locking and is slow.
         type: persistentVolumeClaim
-        storageClass: sunbeam-nfs-csi
+        storageClass: local-path
         accessMode: ReadWriteOnce
         size: 10Gi
         globalMounts:
