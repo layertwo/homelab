@@ -6,7 +6,7 @@ metadata:
   namespace: monitoring
 spec:
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   enableSuperuserAccess: false
   postgresql:
     parameters:
@@ -27,4 +27,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: cloudnativepg-r2
-        serverName: grafana
+        serverName: grafana-pg18
