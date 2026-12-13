@@ -42,7 +42,7 @@ CloudNative PG is configured to back up PostgreSQL databases to Cloudflare R2. T
 - **Plugin**: `plugin-barman-cloud` (chart 0.9.0, plugin v0.16.0) running beside the operator in `default`
 
 Each cluster carries a `plugins` entry with `isWALArchiver: true` pointing at the `cloudnativepg-r2`
-`ObjectStore` in its namespace, and a `backup.yml` holding the `ScheduledBackup` (`method: plugin`).
+`ObjectStore` in its namespace, and a `ScheduledBackup` (`method: plugin`) beside the cluster.
 Backups land in `s3://layertwo-dev-cloudnativepg/<serverName>/`, where `serverName` is the cluster's
 short name.
 
@@ -54,12 +54,9 @@ short name.
 | `cnpg-forgejo` | forgejo | forgejo |
 | `cnpg-gatus` | monitoring | gatus |
 | `cnpg-immich` | immich | immich |
+| `cnpg-mediabox` | mediabox | mediabox |
 | `cnpg-nextcloud` | nextcloud | nextcloud |
 | `cnpg-pocket-id` | pocket-id | pocket-id |
-| `cnpg-bazarr` | mediabox | bazarr |
-| `cnpg-prowlarr` | mediabox | prowlarr |
-| `cnpg-radarr` | mediabox | radarr |
-| `cnpg-sonarr` | mediabox | sonarr |
 | `cnpg-tududi` | tududi | tududi |
 | `cnpg-tunnels` | tunnels | tunnels |
 | `cnpg-umpteenth` | umpteenth | umpteenth |
