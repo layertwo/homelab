@@ -20,6 +20,12 @@ Host code.layertwo.dev
   Port 2222
   User git
   ProxyJump jump@stargate.layertwo.dev:2222
+
+Host kirocrew.layertwo.dev
+  HostName kirocrew.layertwo.dev
+  Port 2222
+  User kirocrew
+  ProxyJump jump@stargate.layertwo.dev:2222
 ```
 
 The login is always `jump`; the certificate principal is the user. The certificate must carry
@@ -31,8 +37,12 @@ The login is always `jump`; the certificate principal is the user. The certifica
 - The Forgejo SSH Service (`forgejo-ssh`) carries:
   `stargate.layertwo.dev/destination: code.layertwo.dev` and
   `stargate.layertwo.dev/destination-class: git`.
+- The KiroCrew Service (`kirocrew`) carries:
+  `stargate.layertwo.dev/destination: kirocrew.layertwo.dev` and
+  `stargate.layertwo.dev/destination-class: kirocrew`.
 - Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`.
-- The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"`.
+- The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"` and
+  `DestinationClass::"kirocrew"`.
 - Unknown users, directory errors, unknown destinations, and Cedar errors deny.
 
 ## Pocket ID client

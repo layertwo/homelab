@@ -9,3 +9,4 @@ data:
     # Destinations come from annotated Services.
   policies.cedar: |
     @id("ssh-users-git") permit (principal in Group::"ssh-users", action == Action::"connect", resource in DestinationClass::"git");
+    @id("ssh-users-kirocrew") permit (principal in Group::"ssh-users", action == Action::"connect", resource in DestinationClass::"kirocrew");

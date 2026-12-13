@@ -22,7 +22,7 @@ metadata:
 data:
   # Remote Crew needs a shell (token mint) and one local forward to the gateway, nothing else.
   sshd_config: |
-    ListenAddress 127.0.0.1
+    ListenAddress 0.0.0.0
     Port 2222
     HostKey /home/kirocrew/.sshd/host_ed25519
     AuthorizedKeysFile /etc/kirocrew-sshd/authorized_keys

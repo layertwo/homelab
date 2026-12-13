@@ -94,8 +94,8 @@ spec:
                 type: Localhost
                 localhostProfile: profiles/kirocrew-seccomp.json
 
-          # Remote Crew: sshd on the pod's loopback, published by the tunnel agent below.
-          # Loops like the tunnel sidecar: a crashing sidecar unreadies the pod and the gateway with it.
+          # Remote Crew: sshd reached only through Stargate.
+          # A crashing sidecar unreadies the pod and the gateway with it, so it loops instead.
           sshd:
             image: *image
             command: ["/bin/sh", "-c"]
@@ -115,41 +115,30 @@ spec:
                 memory: 16Mi
               limits:
                 memory: 128Mi
-            securityContext: &sidecarSecurity
+            securityContext:
               allowPrivilegeEscalation: false
               capabilities:
                 drop: ["ALL"]
               seccompProfile:
                 type: RuntimeDefault
 
-          # Loops instead of exiting so a missing machine key or dropped tunnel never unreadies the pod.
-          tunnel:
-            image: *image
-            command: ["/bin/sh", "-c"]
-            args:
-              - |
-                until [ -f "$TUNNELS_CONFIG_DIR/machine-key.json" ]; do sleep 30; done
-                while :; do tunnel up 2222 --ssh; sleep 10; done
-            env:
-              TUNNELS_CONFIG_DIR: /home/kirocrew/.config/tunnels
-            resources:
-              requests:
-                cpu: 10m
-                memory: 32Mi
-              limits:
-                memory: 128Mi
-            securityContext: *sidecarSecurity
-
     service:
       main:
         enabled: true
         controller: main
+        annotations:
+          stargate.layertwo.dev/destination: kirocrew.layertwo.dev
+          stargate.layertwo.dev/destination-class: kirocrew
         ports:
           dashboard:
             enabled: true
             primary: true
             port: *dashboardPort
             protocol: HTTP
+          sshd:
+            enabled: true
+            port: 2222
+            protocol: TCP
 
     persistence:
       data:
