@@ -11,7 +11,7 @@ spec:
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: required
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
   storage:
     storageClass: sunbeam-nfs-csi
     size: 16Gi
