@@ -8,7 +8,7 @@ spec:
   instances: 2
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   postgresql:
     parameters:
       # NFS fsync stalls exceed Pocket ID's 2.5s health check, which exits on timeout
@@ -29,4 +29,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: cloudnativepg-r2
-        serverName: pocket-id
+        serverName: pocket-id-pg18
