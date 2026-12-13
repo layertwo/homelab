@@ -183,11 +183,12 @@ spec:
                   protocol: UDP
                 - port: 53
                   protocol: TCP
-            # Destinations are annotated Services, so the whole service CIDR; each destination's
-            # own ingress policy admits only this namespace.
+            # Destinations are annotated Services; this label marks their namespaces for egress.
+            # Each destination's ingress policy is the gate.
             - to:
-                - ipBlock:
-                    cidr: 10.43.0.0/16
+                - namespaceSelector:
+                    matchLabels:
+                      stargate.layertwo.dev/enabled: "true"
               ports:
                 - port: 2222
                   protocol: TCP
