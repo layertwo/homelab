@@ -5,7 +5,12 @@ metadata:
   name: cnpg-mediabox
   namespace: mediabox
 spec:
-  instances: 1
+  instances: 2
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
   imageName: ghcr.io/cloudnative-pg/postgresql:16.15
   bootstrap:
     initdb:
