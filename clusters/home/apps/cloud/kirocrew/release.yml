@@ -41,9 +41,18 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
         containers:
           gateway:
-            image: &image
+            image:
               repository: ghcr.io/layertwo/kirocrew-opencode
               tag: 0.15.0@sha256:e81aa56345acb4204d0539ea92178c45ab7f2b0876a91657540707bde62513a7
+            # sshd runs here, not in a sidecar: `kirocrew token` must see the
+            # gateway's PID to pass its ownership proof, and needs ~126MB.
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                k=/home/kirocrew/.sshd/host_ed25519
+                [ -f "$k" ] || { mkdir -p "${k%/*}" && ssh-keygen -q -t ed25519 -N '' -f "$k"; }
+                ( while :; do /usr/sbin/sshd -D -e -f /etc/kirocrew-sshd/sshd_config; sleep 30; done ) &
+                exec tini -- kirocrew gateway --no-open
             env:
               TZ: Etc/UTC
               HOME: /home/kirocrew
@@ -94,34 +103,6 @@ spec:
                 type: Localhost
                 localhostProfile: profiles/kirocrew-seccomp.json
 
-          # Remote Crew: sshd reached only through Stargate.
-          # A crashing sidecar unreadies the pod and the gateway with it, so it loops instead.
-          sshd:
-            image: *image
-            command: ["/bin/sh", "-c"]
-            args:
-              - |
-                k=/home/kirocrew/.sshd/host_ed25519
-                while :; do
-                  if [ ! -x /usr/sbin/sshd ]; then echo "sshd not in image" >&2
-                  elif [ -f "$k" ] || { mkdir -p "${k%/*}" && ssh-keygen -q -t ed25519 -N '' -f "$k"; }; then
-                    /usr/sbin/sshd -D -e -f /etc/kirocrew-sshd/sshd_config
-                  fi
-                  sleep 30
-                done
-            resources:
-              requests:
-                cpu: 10m
-                memory: 16Mi
-              limits:
-                memory: 128Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop: ["ALL"]
-              seccompProfile:
-                type: RuntimeDefault
-
     service:
       main:
         enabled: true
@@ -156,15 +137,11 @@ spec:
         enabled: true
         type: configMap
         name: kirocrew-sshd-config
-        advancedMounts:
-          main:
-            sshd:
-              - path: /etc/kirocrew-sshd
-                readOnly: true
+        globalMounts:
+          - path: /etc/kirocrew-sshd
+            readOnly: true
       sshd-run:
         enabled: true
         type: emptyDir
-        advancedMounts:
-          main:
-            sshd:
-              - path: /run/sshd
+        globalMounts:
+          - path: /run/sshd
