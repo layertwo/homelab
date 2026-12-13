@@ -63,7 +63,7 @@ Every CloudNative PG cluster backs up to Cloudflare R2 through the Barman Cloud 
 #### Configuration
 
 - **Bucket**: layertwo-dev-cloudnativepg
-- **Configured clusters**: all of them (`cnpg-immich`, `cnpg-umpteenth`, `cnpg-vaultwarden`, `cnpg-pocket-id`, `cnpg-forgejo`, `cnpg-nextcloud`, `cnpg-cloudtak`, `cnpg-tududi`, `cnpg-gatus`, `cnpg-tunnels`, `cnpg-sonarr`, `cnpg-radarr`, `cnpg-bazarr`, `cnpg-prowlarr`) — daily base backup, 30d retention
+- **Configured clusters**: all of them (`cnpg-immich`, `cnpg-mediabox`, `cnpg-umpteenth`, `cnpg-vaultwarden`, `cnpg-pocket-id`, `cnpg-forgejo`, `cnpg-nextcloud`, `cnpg-cloudtak`, `cnpg-tududi`, `cnpg-gatus`, `cnpg-tunnels`) — daily base backup, 30d retention
 - Details: [backup-strategy.md](backup-strategy.md)
 
 ## Storage Considerations
