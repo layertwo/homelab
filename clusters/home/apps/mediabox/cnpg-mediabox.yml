@@ -1,0 +1,39 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cnpg-mediabox
+  namespace: mediabox
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  bootstrap:
+    initdb:
+      database: mediabox
+      owner: mediabox
+      postInitSQL:
+        - CREATE DATABASE sonarr_main OWNER mediabox;
+        - CREATE DATABASE radarr_main OWNER mediabox;
+        - CREATE DATABASE prowlarr_main OWNER mediabox;
+        - CREATE DATABASE bazarr_main OWNER mediabox;
+        - CREATE DATABASE bazarr_log OWNER mediabox;
+  storage:
+    storageClass: sunbeam-nfs-csi
+    size: 16Gi
+  walStorage:
+    storageClass: sunbeam-nfs-csi
+    size: 10Gi
+  postgresql:
+    parameters:
+      wal_compression: zstd
+      # WAL management parameters to prevent disk space issues
+      wal_keep_size: "1GB"
+      max_wal_size: "2GB"
+      checkpoint_completion_target: "0.9"
+      archive_timeout: "300s"
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: cloudnativepg-r2
+        serverName: mediabox
