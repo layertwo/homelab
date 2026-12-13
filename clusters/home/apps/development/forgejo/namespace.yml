@@ -5,3 +5,4 @@ metadata:
   name: forgejo
   labels:
     goldilocks.fairwinds.com/enabled: "true"
+    stargate.layertwo.dev/enabled: "true"

@@ -41,6 +41,12 @@ The login is always `jump`; the certificate principal is the user. The certifica
   `stargate.layertwo.dev/destination: kirocrew.layertwo.dev` and
   `stargate.layertwo.dev/destination-class: kirocrew`.
 - Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`.
+- A destination's namespace carries `stargate.layertwo.dev/enabled: "true"`, which admits
+  Stargate's egress to it; absent or `"false"` blocks the connection. A new destination needs the
+  annotation, the namespace label, and a Cedar rule. Stargate still lists a disabled destination, so
+  it fails to connect rather than being unknown.
+- Each destination's own NetworkPolicy decides who may reach it; Forgejo and KiroCrew admit only
+  `ssh-jump` on 2222.
 - The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"` and
   `DestinationClass::"kirocrew"`.
 - Unknown users, directory errors, unknown destinations, and Cedar errors deny.
