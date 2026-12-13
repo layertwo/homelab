@@ -11,6 +11,8 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.15
   postgresql:
     parameters:
+      # NFS fsync stalls exceed Pocket ID's 2.5s health check, which exits on timeout
+      synchronous_commit: "off"
       wal_compression: zstd
       # Archive WAL even while idle, so PITR recovery point stays current.
       archive_timeout: "300s"
