@@ -40,11 +40,12 @@ The login is always `jump`; the certificate principal is the user. The certifica
 - The KiroCrew Service (`kirocrew`) carries:
   `stargate.layertwo.dev/destination: kirocrew.layertwo.dev` and
   `stargate.layertwo.dev/destination-class: kirocrew`.
-- Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`.
-- A destination's namespace carries `stargate.layertwo.dev/enabled: "true"`, which admits
-  Stargate's egress to it; absent or `"false"` blocks the connection. A new destination needs the
-  annotation, the namespace label, and a Cedar rule. Stargate still lists a disabled destination, so
-  it fails to connect rather than being unknown.
+- Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`. The annotation accepts an
+  optional `:port`; without one the port is `STARGATE_DESTINATION_PORT` (2222).
+- A destination's namespace carries `stargate.layertwo.dev/enabled: "true"`. Stargate discovers
+  only Services in labeled namespaces, and its egress reaches only them; an absent or `"false"`
+  label means the destination is unknown and unreachable. A new destination needs the annotation,
+  the namespace label, and a Cedar rule.
 - Each destination's own NetworkPolicy decides who may reach it; Forgejo and KiroCrew admit only
   `ssh-jump` on 2222.
 - The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"` and
@@ -91,7 +92,8 @@ kubectl -n ssh-jump get svc stargate
 
 Logs are JSON and include one audit line per decision.
 
-To add a destination, annotate a ClusterIP Service; the watcher picks it up without a restart.
+To add a destination, label its namespace `stargate.layertwo.dev/enabled: "true"` and annotate a
+ClusterIP Service; the watcher picks it up without a restart.
 
 ## Testing
 
