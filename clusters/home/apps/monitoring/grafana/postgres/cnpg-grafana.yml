@@ -6,7 +6,7 @@ metadata:
   namespace: monitoring
 spec:
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
   enableSuperuserAccess: false
   postgresql:
     parameters:
