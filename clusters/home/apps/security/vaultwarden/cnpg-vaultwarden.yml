@@ -11,7 +11,7 @@ spec:
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: required
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   storage:
     storageClass: sunbeam-nfs-csi
     size: 16Gi
@@ -31,4 +31,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: cloudnativepg-r2
-        serverName: vaultwarden
+        serverName: vaultwarden-pg18
