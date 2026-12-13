@@ -8,7 +8,7 @@ spec:
   instances: 2
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   enableSuperuserAccess: false
   postgresql:
     parameters:
@@ -28,4 +28,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: cloudnativepg-r2
-        serverName: tunnels
+        serverName: tunnels-pg18
