@@ -111,3 +111,5 @@ ssh -v -p 2222 git@code.layertwo.dev            # allowed, git
 ssh -p 2222 kirocrew@kirocrew.layertwo.dev 'echo ok'
 ssh -p 2222 -J jump@stargate.layertwo.dev:2222 root@172.31.0.10   # must be denied
 ```
+
+Open work: [stargate roadmap](plans/2026-12-13-stargate-roadmap.md).
