@@ -47,17 +47,17 @@ spec:
               PROWLARR__POSTGRES__HOST:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-prowlarr-app
+                    name: cnpg-mediabox-app
                     key: host
               PROWLARR__POSTGRES__USER:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-prowlarr-app
+                    name: cnpg-mediabox-app
                     key: user
               PROWLARR__POSTGRES__PASSWORD:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-prowlarr-app
+                    name: cnpg-mediabox-app
                     key: password
               PROWLARR__POSTGRES__MAINDB: prowlarr_main
             probes:

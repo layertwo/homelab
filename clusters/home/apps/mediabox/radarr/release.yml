@@ -47,15 +47,15 @@ spec:
               RADARR__SERVER__PORT: &port 7878
               RADARR__POSTGRES__HOST:
                 secretKeyRef:
-                  name: cnpg-radarr-app
+                  name: cnpg-mediabox-app
                   key: host
               RADARR__POSTGRES__USER:
                 secretKeyRef:
-                  name: cnpg-radarr-app
+                  name: cnpg-mediabox-app
                   key: user
               RADARR__POSTGRES__PASSWORD:
                 secretKeyRef:
-                  name: cnpg-radarr-app
+                  name: cnpg-mediabox-app
                   key: password
               RADARR__POSTGRES__MAINDB: radarr_main
             probes:
