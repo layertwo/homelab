@@ -44,19 +44,19 @@ spec:
               BAZARR__POSTGRES_HOST:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-bazarr-app
+                    name: cnpg-mediabox-app
                     key: host
               BAZARR__POSTGRES_MAIN_DB: bazarr_main
               BAZARR__POSTGRES_LOG_DB: bazarr_log
               BAZARR__POSTGRES_USER:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-bazarr-app
+                    name: cnpg-mediabox-app
                     key: user
               BAZARR__POSTGRES_PASSWORD:
                 valueFrom:
                   secretKeyRef:
-                    name: cnpg-bazarr-app
+                    name: cnpg-mediabox-app
                     key: password
             probes:
               liveness: &probes

@@ -47,15 +47,15 @@ spec:
               SONARR__SERVER__PORT: &port 8989
               SONARR__POSTGRES__HOST:
                 secretKeyRef:
-                  name: cnpg-sonarr-app
+                  name: cnpg-mediabox-app
                   key: host
               SONARR__POSTGRES__USER:
                 secretKeyRef:
-                  name: cnpg-sonarr-app
+                  name: cnpg-mediabox-app
                   key: user
               SONARR__POSTGRES__PASSWORD:
                 secretKeyRef:
-                  name: cnpg-sonarr-app
+                  name: cnpg-mediabox-app
                   key: password
               SONARR__POSTGRES__MAINDB: sonarr_main
             probes:
