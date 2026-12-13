@@ -43,7 +43,7 @@ spec:
           gateway:
             image:
               repository: ghcr.io/layertwo/kirocrew-opencode
-              tag: 0.15.0@sha256:03ab2419df5b01078340bd1d3cc1332e81022bc0d8b5e8089d1b1fc69b0af499
+              tag: 0.15.0@sha256:b2c382123692e32194d330f48e572ce1e9fb3871fc5386cf137a445c435cc1a8
             # sshd runs here, not in a sidecar: `kirocrew token` must see the
             # gateway's PID to pass its ownership proof, and needs ~126MB.
             command: ["/bin/sh", "-c"]
