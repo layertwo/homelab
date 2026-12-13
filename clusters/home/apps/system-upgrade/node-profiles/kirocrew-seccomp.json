@@ -344,6 +344,7 @@
         "truncate64",
         "ugetrlimit",
         "umask",
+        "umount2",
         "uname",
         "unlink",
         "unlinkat",
