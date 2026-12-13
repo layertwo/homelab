@@ -11,7 +11,7 @@ spec:
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: required
-  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   postgresql:
     parameters:
       wal_compression: zstd
@@ -40,4 +40,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: cloudnativepg-r2
-        serverName: nextcloud
+        serverName: nextcloud-pg18
