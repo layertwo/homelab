@@ -50,7 +50,7 @@ kubectl -n step-ca get configmap step-ca-ssh-user-ca \
 
 Any SSH service that trusts this key accepts certificates issued by step-ca. A consumer must also accept the certificate principal as a valid account name.
 
-Certificates also carry `permit-port-forwarding`, which a jump host needs for `ssh -J`. The OIDC
+Certificates also carry `permit-port-forwarding`, which the gateway needs for `ssh -J`. The OIDC
 provisioner's SSH template owns that extension; a template change only affects certificates issued
 afterwards, so re-run `step ssh login`.
 

@@ -2,8 +2,8 @@
 
 Forgejo accepts Git-over-SSH from members of the Pocket ID group `ssh-users`. Users obtain a
 short-lived SSH certificate from the shared [step-ca](step-ca.md); the certificate principal is
-their Pocket ID username, not their email address. Forgejo is reached through the shared
-[SSH jump host](ssh-jump.md), so Forgejo itself has no public port.
+their Pocket ID username, not their email address. Forgejo is reached through
+[Stargate](stargate.md), so Forgejo itself has no public port.
 
 ## Prerequisites
 
@@ -29,7 +29,7 @@ Add the jump and the advertised name to `~/.ssh/config`:
 Host code.layertwo.dev
   User git
   Port 2222
-  ProxyJump jump@ssh.layertwo.dev:2222
+  ProxyJump jump@stargate.layertwo.dev:2222
 ```
 
 `code.layertwo.dev` is also the web host; its DNS points at the HTTP edge, so the `Host` block is
@@ -39,7 +39,7 @@ what routes SSH through the jump to Forgejo's in-cluster Service. Then clone:
 git clone ssh://git@code.layertwo.dev/owner/repo.git
 ```
 
-`known_hosts` ends up with two keys: the jump host's for `ssh.layertwo.dev` and Forgejo's for
+`known_hosts` ends up with two keys: the gateway's for `stargate.layertwo.dev` and Forgejo's for
 `[code.layertwo.dev]:2222`. Both hops authenticate the same certificate; the jump allows only the
 Forgejo destination, and Forgejo authorizes the certificate principal.
 
@@ -59,8 +59,8 @@ matching principal is removed from the Forgejo account.
 - Forgejo trusts the CA public key from the `forgejo-ssh-ca` ConfigMap; update it if the CA is
   rotated.
 - `SSH_DOMAIN=code.layertwo.dev`, `SSH_PORT=22` (the advertised clone URL) and
-  `SSH_LISTEN_PORT=2222` (the built-in server). The name is also the web host; the client block routes SSH through the jump.
-- The `forgejo-ssh` Service is ClusterIP; only the `ssh-jump` namespace may reach 2222. The jump
+  `SSH_LISTEN_PORT=2222` (the built-in server). The name is also the web host; the client block routes SSH through the gateway.
+- The `forgejo-ssh` Service is ClusterIP; only the `ssh-jump` namespace may reach 2222. Stargate
   resolves `forgejo-ssh.forgejo.svc` and maps it to `code.layertwo.dev`; see
-  [ssh-jump](ssh-jump.md).
+  [Stargate](stargate.md).
 - The CA's private material and backup scope are documented in [step-ca](step-ca.md).

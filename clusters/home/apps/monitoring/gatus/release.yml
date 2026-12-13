@@ -356,10 +356,10 @@ spec:
               send-on-resolved: true
               description: "traefik-internal is down"
 
-        # Every SSH service is reached through this jump host.
-        - name: ssh-jump
+        # Every SSH service is reached through this gateway.
+        - name: stargate
           group: infrastructure
-          url: tcp://ssh.layertwo.dev:2222
+          url: tcp://stargate.layertwo.dev:2222
           interval: 1m
           conditions:
             - "[CONNECTED] == true"

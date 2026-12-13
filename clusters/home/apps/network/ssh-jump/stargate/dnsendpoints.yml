@@ -12,3 +12,20 @@ spec:
       recordType: A
       targets:
         - 172.31.0.33
+---
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: stargate-public
+  namespace: ssh-jump
+  annotations:
+    layertwo.dev/publish: external
+spec:
+  endpoints:
+    - dnsName: stargate.layertwo.dev
+      recordType: CNAME
+      targets:
+        - ip.layertwo.dev
+      providerSpecific:
+        - name: cloudflare/proxied
+          value: "false"

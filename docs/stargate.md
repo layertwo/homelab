@@ -1,39 +1,46 @@
 # Stargate
 
-Stargate is a certificate-authenticated SSH jump gateway. It runs alongside the OpenSSH jump host as
-a test deployment. Clients authenticate with step-ca certificates; Stargate looks up Pocket ID groups
-and applies Cedar policy before forwarding.
+Stargate is the SSH jump gateway for every SSH service in the homelab, at `stargate.layertwo.dev:2222`.
+Clients authenticate with a step-ca certificate; Stargate looks up the user's Pocket ID groups and
+applies Cedar policy before forwarding. There is no per-service public port and no per-service DNS
+record.
 
-## Endpoint
+## Endpoint and DNS
 
-- Host: `stargate.layertwo.dev:2222` (internal DNS only)
-- MetalLB VIP: `172.31.0.33`
-- The public WAN 2222 forward still points at the OpenSSH jump (`172.31.0.31`); `ssh.layertwo.dev`
-  is unchanged.
-- Same host key as `ssh.layertwo.dev`; accept it once for the new name.
+- WAN 2222 forwards to the external MetalLB VIP `172.31.0.33`, the `stargate` Service. The router
+  forward is configured outside this repo.
+- `stargate.layertwo.dev` is **DNS-only**: publicly a CNAME to `ip.layertwo.dev`; on the LAN an A
+  record to `172.31.0.33`. Cloudflare cannot proxy plain SSH.
+- `ssh.layertwo.dev` still resolves to the same WAN IP and internal VIP, so it reaches Stargate too.
+- The host key is unchanged: `SHA256:3ad6nY5pyxyNkV6JAXXJQlFRa6iXbT4m9J7irxyaX/g`.
+- The Service is `externalTrafficPolicy: Local` so Stargate sees the client IP.
+- No PROXY protocol: the Service sends client connections directly.
 
 ## Client
 
 ```sshconfig
 Host code.layertwo.dev
-  HostName code.layertwo.dev
-  Port 2222
   User git
+  Port 2222
   ProxyJump jump@stargate.layertwo.dev:2222
 
 Host kirocrew.layertwo.dev
-  HostName kirocrew.layertwo.dev
-  Port 2222
   User kirocrew
+  Port 2222
   ProxyJump jump@stargate.layertwo.dev:2222
 ```
 
 The login is always `jump`; the certificate principal is the user. The certificate must carry
-`permit-port-forwarding` and no critical options, as step-ca issues today.
+`permit-port-forwarding` and no critical options, as step-ca issues today. A certificate issued
+before the step-ca template added `permit-port-forwarding` is refused until the user runs
+`step ssh login` again.
+
+`code.layertwo.dev` is also the web host, so its DNS points at the HTTP edge. The `Host` block is
+what sends SSH through the gateway; without it, `ssh code.layertwo.dev` reaches the wrong place.
 
 ## Policy
 
-- Destinations are discovered from annotated Kubernetes Services; the services file is empty.
+- Destinations are discovered from annotated Kubernetes Services; the services configmap is empty.
 - The Forgejo SSH Service (`forgejo-ssh`) carries:
   `stargate.layertwo.dev/destination: code.layertwo.dev` and
   `stargate.layertwo.dev/destination-class: git`.
@@ -54,7 +61,7 @@ The login is always `jump`; the certificate principal is the user. The certifica
 
 ## Pocket ID client
 
-Create one confidential OAuth client named `stargate`:
+Stargate authenticates to Pocket ID with a confidential OAuth client named `stargate`:
 
 - Enable client credentials.
 - Grant "As itself" access to the Pocket ID API with `users:read`.
@@ -66,7 +73,9 @@ sops clusters/home/apps/network/ssh-jump/stargate/secrets-stargate.sops.yml
 ```
 
 Stargate requests `resource=https://idp.layertwo.dev/api` and `scope=users:read`, then queries
-`/api/admin/users?search={principal}` and reads `userGroups[].name`.
+`/api/admin/users?search={principal}` and reads `userGroups[].name`. Every connection does this
+lookup, so Pocket ID is in the path of every SSH and git connection: if the directory is down or
+slow, Stargate denies.
 
 ## Deployment
 
@@ -77,10 +86,11 @@ Files live in `clusters/home/apps/network/ssh-jump/stargate/`.
 - `configmap.yml` holds the static services file and Cedar policy. The SOPS Secret and DNSEndpoint
   stay separate.
 - Two replicas, non-root UID/GID 65532, read-only root, no capabilities, RuntimeDefault seccomp.
-- Reuses the `ssh-jump-host-key` Secret and `ssh-jump-ca` ConfigMap.
-- No PROXY protocol; the Service sends client connections directly.
+- Reuses the `ssh-jump-host-key` Secret and `ssh-jump-ca` ConfigMap from the parent directory.
+  Rotate both together; clients then re-pin the host key.
 - Health: `GET :8080/healthz`.
 - Graceful shutdown: `terminationGracePeriodSeconds: 40`.
+- The image is `code.layertwo.dev/lucas/stargate`, served by Forgejo's registry.
 
 ## Operations
 
@@ -90,31 +100,14 @@ kubectl -n ssh-jump logs -l app.kubernetes.io/name=stargate
 kubectl -n ssh-jump get svc stargate
 ```
 
-Logs are JSON and include one audit line per decision.
-
-To add a destination, label its namespace `stargate.layertwo.dev/enabled: "true"` and annotate a
-ClusterIP Service; the watcher picks it up without a restart.
+Logs are JSON and include one audit line per decision. To add a destination, label its namespace
+`stargate.layertwo.dev/enabled: "true"` and annotate a ClusterIP Service; the watcher picks it up
+without a restart.
 
 ## Testing
 
 ```bash
-ssh -v -J jump@stargate.layertwo.dev:2222 code.layertwo.dev
+ssh -v -p 2222 git@code.layertwo.dev            # allowed, git
+ssh -p 2222 kirocrew@kirocrew.layertwo.dev 'echo ok'
+ssh -p 2222 -J jump@stargate.layertwo.dev:2222 root@172.31.0.10   # must be denied
 ```
-
-A denied destination should fail the channel:
-
-```bash
-ssh -p 2222 -J jump@stargate.layertwo.dev:2222 example.com
-```
-
-## Cutover
-
-Not part of this test deployment:
-
-- Change the WAN 2222 forward from `172.31.0.31` to `172.31.0.33` (router config outside this repo).
-- Repoint the internal `ssh.layertwo.dev` record to `172.31.0.33`. Keep the public
-  `ssh.layertwo.dev` CNAME; it points at the WAN, not the VIP.
-- Add a public `stargate.layertwo.dev` record if needed.
-
-The old jump stays available until then. The host key and CA are shared: keep
-`secrets-host-key.sops.yml`, `ssh-ca.yml`, and the `ssh-jump` namespace when removing the old jump.
