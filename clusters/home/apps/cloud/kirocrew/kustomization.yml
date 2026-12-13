@@ -8,3 +8,4 @@ resources:
   - secrets-kirocrew.sops.yml
   - release.yml
   - ingressroute.yml
+  - networkpolicy.yml
