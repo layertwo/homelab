@@ -1,0 +1,48 @@
+---
+# Egress only: the chart's NetworkPolicy covers ingress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: stargate-egress
+  namespace: ssh-jump
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: stargate
+      app.kubernetes.io/instance: stargate
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Destinations are annotated Services; this label marks their namespaces for egress.
+    # Each destination's ingress policy is the gate.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              stargate.layertwo.dev/enabled: "true"
+      ports:
+        - port: 2222
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik-system
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 172.31.0.0/24
+      ports:
+        - port: 6443
+          protocol: TCP
