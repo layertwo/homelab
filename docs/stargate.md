@@ -50,11 +50,11 @@ what sends SSH through the gateway; without it, `ssh code.layertwo.dev` reaches 
 - Stargate targets `<service>.<namespace>.svc.<cluster-domain>:2222`. The annotation accepts an
   optional `:port`; without one the port is `STARGATE_DESTINATION_PORT` (2222).
 - A destination's namespace carries `stargate.layertwo.dev/enabled: "true"`. Stargate discovers
-  only Services in labeled namespaces, and its egress reaches only them; an absent or `"false"`
-  label means the destination is unknown and unreachable. A new destination needs the annotation,
-  the namespace label, and a Cedar rule.
-- Each destination's own NetworkPolicy decides who may reach it; Forgejo and KiroCrew admit only
-  `ssh-jump` on 2222.
+  only Services in labeled namespaces; an absent or `"false"` label means the destination is
+  unknown. A new destination needs the annotation, the namespace label, and a Cedar rule.
+- Stargate's NetworkPolicy restricts ingress on 2222 and 8080 only. Egress is unrestricted because
+  destination ports come from annotations, so each destination's own NetworkPolicy is the network
+  gate; Forgejo and KiroCrew admit only `ssh-jump` on 2222.
 - The Cedar policy permits `Group::"ssh-users"` to `DestinationClass::"git"` and
   `DestinationClass::"kirocrew"`.
 - Unknown users, directory errors, unknown destinations, and Cedar errors deny.
@@ -66,7 +66,8 @@ Stargate authenticates to Pocket ID with a confidential OAuth client named `star
 - Enable client credentials.
 - Grant "As itself" access to the Pocket ID API with `users:read`.
 - Put the client ID and secret in
-  `clusters/home/apps/network/ssh-jump/stargate/secrets-stargate.sops.yml` and reconcile:
+  `clusters/home/apps/network/ssh-jump/stargate/secrets-stargate.sops.yml`; the release reads both
+  with `directory.oidc.clientIDSecret` and `clientSecret`. Reconcile with:
 
 ```bash
 sops clusters/home/apps/network/ssh-jump/stargate/secrets-stargate.sops.yml
@@ -81,10 +82,13 @@ slow, Stargate denies.
 
 Files live in `clusters/home/apps/network/ssh-jump/stargate/`.
 
-- `release.yml` is an app-template HelmRelease for the Deployment, Service, PDB, NetworkPolicy,
-  and RBAC for Service discovery.
-- `configmap.yml` holds the static services file and Cedar policy. The SOPS Secret and DNSEndpoint
-  stay separate.
+- `release.yml` is a HelmRelease for the Stargate chart; the source is
+  `clusters/home/apps/charts/oci/stargate.yml`, pulled from
+  `oci://code.layertwo.dev/lucas/charts/stargate`.
+- `configmap.yml` holds the static services file and Cedar policy; the chart mounts it. The SOPS
+  Secret and DNSEndpoint stay separate.
+- The chart's NetworkPolicy restricts ingress only; egress is open, and destination NetworkPolicies
+  gate every connection as described under Policy.
 - Two replicas, non-root UID/GID 65532, read-only root, no capabilities, RuntimeDefault seccomp.
 - Reuses the `ssh-jump-host-key` Secret and `ssh-jump-ca` ConfigMap from the parent directory.
   Rotate both together; clients then re-pin the host key.
