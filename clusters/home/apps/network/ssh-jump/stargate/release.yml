@@ -37,7 +37,7 @@ spec:
           stargate:
             image:
               repository: code.layertwo.dev/lucas/stargate
-              tag: v0.5.0@sha256:016ff0c2b49829fe30869c4509a5d57f561bdef4233cf4e2f2be234221eb36e6
+              tag: v0.6.1@sha256:6a86f5a92cbb1fa4a214559bbae2c1ecf0f80166c62ca39edd23b5c7a1aec6ed
             env:
               STARGATE_HOST_KEY: /etc/stargate/hostkey/ssh_host_ed25519_key
               STARGATE_CA: /etc/stargate/ca/ssh_user_ca_key.pub
