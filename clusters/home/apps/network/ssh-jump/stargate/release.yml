@@ -6,209 +6,68 @@ metadata:
   namespace: ssh-jump
 spec:
   interval: 5m
-  chart:
-    spec:
-      chart: app-template
-      version: 5.4.0
-      sourceRef:
-        kind: HelmRepository
-        name: bjw-s
-        namespace: flux-system
-      interval: 15m
+  chartRef:
+    kind: OCIRepository
+    name: stargate
+    namespace: flux-system
   install:
     remediation:
       retries: 3
   upgrade:
+    force: true   # app-template's Deployment selector is immutable; remove after cutover
     cleanupOnFail: true
     remediation:
       strategy: rollback
       retries: 3
   values:
-    controllers:
-      main:
-        strategy: RollingUpdate
-        replicas: 2
-        podDisruptionBudget:
-          enabled: true
-          minAvailable: 1
-        annotations:
-          reloader.stakater.com/auto: "true"
-        containers:
-          stargate:
-            image:
-              repository: code.layertwo.dev/lucas/stargate
-              tag: v0.5.0@sha256:016ff0c2b49829fe30869c4509a5d57f561bdef4233cf4e2f2be234221eb36e6
-            env:
-              STARGATE_HOST_KEY: /etc/stargate/hostkey/ssh_host_ed25519_key
-              STARGATE_CA: /etc/stargate/ca/ssh_user_ca_key.pub
-              STARGATE_SERVICES: /etc/stargate/config/services
-              STARGATE_CEDAR_POLICY: /etc/stargate/config/policies.cedar
-              STARGATE_K8S_WATCH: "true"
-              DIRECTORY_URL: https://idp.layertwo.dev
-              DIRECTORY_USERS_PATH: /api/admin/users?search={principal}
-              DIRECTORY_GROUPS_FIELD: userGroups
-              OIDC_ISSUER: https://idp.layertwo.dev
-              OIDC_SCOPE: users:read
-              OIDC_RESOURCE: https://idp.layertwo.dev/api
-            envFrom:
-              - secretRef:
-                  name: stargate-oidc
-            ports:
-              - name: ssh
-                containerPort: 2222
-              - name: health
-                containerPort: 8080
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
-            resources:
-              requests:
-                cpu: 10m
-                memory: 32Mi
-              limits:
-                memory: 128Mi
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /healthz
-                    port: health
-                  periodSeconds: 20
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /healthz
-                    port: health
-                  periodSeconds: 10
-    defaultPodOptions:
-      automountServiceAccountToken: true
-      terminationGracePeriodSeconds: 40
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 65532
-        runAsGroup: 65532
-        fsGroup: 65532
-        fsGroupChangePolicy: OnRootMismatch
-        seccompProfile:
-          type: RuntimeDefault
-      affinity:
-        podAntiAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/name: stargate
-                  app.kubernetes.io/instance: stargate
-              topologyKey: kubernetes.io/hostname
+    image:
+      repository: code.layertwo.dev/lucas/stargate
+      tag: v0.6.1
+      digest: sha256:6a86f5a92cbb1fa4a214559bbae2c1ecf0f80166c62ca39edd23b5c7a1aec6ed
+    replicaCount: 2
+
+    hostKey:
+      existingSecret: ssh-jump-host-key
+    ca:
+      existingConfigMap: ssh-jump-ca
+    config:
+      existingConfigMap: stargate-config
+
+    directory:
+      url: https://idp.layertwo.dev
+      usersPath: /api/admin/users?search={principal}
+      fields:
+        groups: userGroups
+      oidc:
+        issuer: https://idp.layertwo.dev
+        clientIDSecret:
+          existingSecret: stargate-oidc
+          key: OIDC_CLIENT_ID
+        clientSecret:
+          existingSecret: stargate-oidc
+          key: OIDC_CLIENT_SECRET
+        scope: users:read
+        resource: https://idp.layertwo.dev/api
+
+    kubernetesWatch:
+      enabled: true
+
     service:
-      main:
-        controller: main
-        type: LoadBalancer
-        externalTrafficPolicy: Local
-        annotations:
-          metallb.io/address-pool: external
-          metallb.io/loadBalancerIPs: "172.31.0.33"
-        ports:
-          ssh:
-            enabled: true
-            port: 2222
-            targetPort: 2222
-            protocol: TCP
-    rbac:
-      roles:
-        services:
-          type: ClusterRole
-          rules:
-            - apiGroups:
-                - ""
-              resources:
-                - services
-                - namespaces
-              verbs:
-                - get
-                - list
-                - watch
-      bindings:
-        services:
-          type: ClusterRoleBinding
-          roleRef:
-            identifier: services
-          subjects:
-            - kind: ServiceAccount
-              name: stargate
-              namespace: ssh-jump
-    persistence:
-      hostkey:
-        type: secret
-        name: ssh-jump-host-key
-        defaultMode: 288
-        globalMounts:
-          - path: /etc/stargate/hostkey
-            readOnly: true
-      ca:
-        type: configMap
-        name: ssh-jump-ca
-        defaultMode: 420
-        globalMounts:
-          - path: /etc/stargate/ca
-            readOnly: true
-      config:
-        type: configMap
-        name: stargate-config
-        defaultMode: 420
-        globalMounts:
-          - path: /etc/stargate/config
-            readOnly: true
-    networkpolicies:
-      stargate:
-        controller: main
-        policyTypes:
-          - Ingress
-          - Egress
-        rules:
-          ingress:
-            - ports:
-                - port: 2222
-                  protocol: TCP
-                - port: 8080
-                  protocol: TCP
-          egress:
-            - ports:
-                - port: 53
-                  protocol: UDP
-                - port: 53
-                  protocol: TCP
-            # Destinations are annotated Services; this label marks their namespaces for egress.
-            # Each destination's ingress policy is the gate.
-            - to:
-                - namespaceSelector:
-                    matchLabels:
-                      stargate.layertwo.dev/enabled: "true"
-              ports:
-                - port: 2222
-                  protocol: TCP
-            - to:
-                - namespaceSelector:
-                    matchLabels:
-                      kubernetes.io/metadata.name: traefik-system
-              ports:
-                - port: 443
-                  protocol: TCP
-            - to:
-                - ipBlock:
-                    cidr: 10.43.0.1/32
-              ports:
-                - port: 443
-                  protocol: TCP
-            - to:
-                - ipBlock:
-                    cidr: 172.31.0.0/24
-              ports:
-                - port: 6443
-                  protocol: TCP
+      type: LoadBalancer
+      annotations:
+        metallb.io/address-pool: external
+        metallb.io/loadBalancerIPs: "172.31.0.33"
+      externalTrafficPolicy: Local
+
+    podAnnotations:
+      reloader.stakater.com/auto: "true"
+    networkPolicy:
+      enabled: true
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: stargate
+                app.kubernetes.io/instance: stargate
+            topologyKey: kubernetes.io/hostname
