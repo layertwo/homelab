@@ -13,6 +13,7 @@ The homelab includes:
 - File sync (Nextcloud)
 - Cloud storage (Garage S3, hosted as a TrueNAS app)
 - TAK server (CloudTAK)
+- Mesh networking (Reticulum transport node + LXMF propagation node)
 - Git hosting & CI/CD (Forgejo)
 - Password management (Vaultwarden)
 - AI chat, agents and scheduled jobs (Ollama, KiroCrew, Umpteenth)
@@ -157,7 +158,7 @@ Bridges an OpenID Connect (OIDC) identity provider to SAML 2.0 service providers
 
 ### reticulum
 
-Runtime image for `rnsd` (Reticulum transport node) and `lxmd` (LXMF propagation node). No in-repo manifests yet.
+Runtime image for `rnsd` (Reticulum transport node) and `lxmd` (LXMF propagation node), used by `clusters/home/apps/cloud/reticulum/`.
 
 ### ssh-jump
 

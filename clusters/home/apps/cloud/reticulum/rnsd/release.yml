@@ -1,0 +1,152 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: reticulum
+  namespace: reticulum
+spec:
+  interval: 30m
+  timeout: 5m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 15m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      main:
+        type: deployment
+        strategy: Recreate
+        containers:
+          rnsd:
+            image:
+              repository: ghcr.io/layertwo/reticulum
+              tag: 1.6.2@sha256:a0cf762475704aaf133d8ea5ef46f193e8d14d7c93f74e5de950b610eb2c2029
+            # Reticulum config takes no env vars, so the IFAC passphrase is rendered into a
+            # copy of the ConfigMap at start-up. The secret must stay sed-safe (& and \ break).
+            command:
+              - /bin/sh
+              - -c
+              - |
+                set -eu
+                grep -q __IFAC_PASSPHRASE__ /config-src/config
+                sed "s|__IFAC_PASSPHRASE__|${IFAC_PASSPHRASE}|" /config-src/config > /config/config
+                ! grep -q __IFAC_PASSPHRASE__ /config/config
+                chmod 0400 /config/config
+                exec rnsd --config /config
+            env:
+              TZ: Etc/UTC
+              IFAC_PASSPHRASE:
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-rnsd
+                    key: ifac-passphrase
+            # No probes on purpose. A TCP probe is a connect-and-close, and the Backbone
+            # listener bans an IP for 12 h after six connections shorter than 20 s. rnsd
+            # exits on interface errors (panic_on_interface_error = yes in the config), so
+            # kubelet restarts cover liveness. Same reason there is no Gatus TCP check.
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+
+    service:
+      # ClusterIP for in-cluster clients (lxmd). With two Services the chart would name
+      # this one "reticulum-main"; force the bare name so lxmd's
+      # remote = reticulum.reticulum.svc.cluster.local resolves.
+      main:
+        controller: main
+        forceRename: reticulum
+        ports:
+          rns:
+            port: 4242
+            protocol: TCP
+      # Internet/LAN entry point. Local policy keeps real client IPs, which the
+      # fast-flapping guard keys on; with Cluster policy one flapping client could
+      # ban a node IP that every other client is SNATed to.
+      lb:
+        controller: main
+        type: LoadBalancer
+        externalTrafficPolicy: Local
+        annotations:
+          metallb.io/address-pool: external
+          # The controller follows the Service IP, so the address stays dynamic on purpose.
+          unifi-port-forward.fiskhe.st/mapping: "rns"
+          external-dns.alpha.kubernetes.io/hostname: "1.rns.layertwo.dev"
+          # internal only: the Service target is the private LB IP and Cloudflare's proxy
+          # cannot carry raw TCP, so public peers use the forwarded WAN IP instead.
+          layertwo.dev/publish: "internal"
+        ports:
+          rns:
+            port: 4242
+            protocol: TCP
+
+    persistence:
+      # rnsd's config dir. Everything it writes here is a regenerable cache.
+      config:
+        type: emptyDir
+        sizeLimit: 512Mi
+        globalMounts:
+          - path: /config
+      # Separate volume so the directory is owned by fsGroup and writable. If the
+      # identity file below were the first thing to create /config/storage, kubelet
+      # would create that directory as root and rnsd could not write into it.
+      config-storage:
+        type: emptyDir
+        sizeLimit: 512Mi
+        globalMounts:
+          - path: /config/storage
+      # The config as written, with a passphrase placeholder the start-up command fills in.
+      config-src:
+        type: configMap
+        name: rnsd-config
+        globalMounts:
+          - path: /config-src/config
+            subPath: config
+            readOnly: true
+      secrets:
+        type: secret
+        name: secrets-rnsd
+        defaultMode: 288   # 0440: root:1000, group-readable only
+        globalMounts:
+          - path: /config/storage/transport_identity
+            subPath: transport_identity
+            readOnly: true

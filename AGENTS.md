@@ -92,6 +92,7 @@ clusters/home/apps/<namespace>/
 | `cloud/kirocrew/` | KiroCrew web UI for opencode agents (`kiro.layertwo.dev`) |
 | `cloud/nextcloud/` | Nextcloud (+ CloudNative PG Postgres, Valkey); S3 primary storage in Garage |
 | `cloud/ollama/` | Ollama LLM server (GPU via `runtimeClassName: nvidia`); models PVC on `local-path` |
+| `cloud/reticulum/` | Reticulum `rnsd` transport node (TCP 4242 LoadBalancer) and `lxmd` propagation node |
 | `cloud/website/` | IngressRoute/redirect for `layertwo.dev`, served from Garage website |
 | `database/` | CloudNative PG and ScyllaDB operators |
 | `development/forgejo/` | Forgejo (+ Postgres, Valkey, Actions runner with docker-in-docker), SSH via the jump host |
@@ -120,7 +121,7 @@ Python images built and published by CI (`ghcr.io/layertwo/<name>`, cosign-signe
 
 - **cloudflare-ddns**: setuptools project; console script `do-dns-update` updates a Cloudflare A record to the host's external IP. Source in `src/cloudflare_ddns/`, tests in `tests/`.
 - **oidc-saml-bridge**: Flask app served by gunicorn; bridges Pocket ID (OIDC) to AWS IAM Identity Center (SAML). Source in `src/oidc_saml_bridge/`.
-- **reticulum**: uv "deps-only" image shipping `rnsd` (Reticulum transport node) and `lxmd` (LXMF propagation node). No in-repo manifests yet.
+- **reticulum**: uv "deps-only" image shipping `rnsd` (Reticulum transport node) and `lxmd` (LXMF propagation node), used by `clusters/home/apps/cloud/reticulum/`.
 - **ssh-jump**: Alpine + OpenSSH image for the SSH jump host; `jump` account, name mapper, `AuthorizedPrincipalsCommand`.
 
 ### Documentation (`docs/`)
@@ -129,6 +130,7 @@ Python images built and published by CI (`ghcr.io/layertwo/<name>`, cosign-signe
 - `networking.md`, `storage.md`, `backup-strategy.md`, `tunnels.md`
 - `media-stack.md`, `home-automation.md`, `monitoring.md`, `authentication.md`
 - `step-ca.md`, `forgejo-ssh.md`, `ssh-jump.md`: Pocket ID SSH certificates and the jump host
+- `reticulum.md`: the Reticulum transport and propagation nodes
 - `plans/`: dated design/implementation plans (e.g. tunnels)
 
 ### Naming Conventions
