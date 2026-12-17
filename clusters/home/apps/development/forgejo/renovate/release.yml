@@ -52,6 +52,9 @@ spec:
                 value: "true"
               RENOVATE_ONBOARDING:
                 value: "true"
+              # onboarding PRs start from the shared preset instead of config:recommended
+              RENOVATE_ONBOARDING_CONFIG:
+                value: '{"extends":["local>lucas/renovate-config"]}'
               RENOVATE_GIT_AUTHOR:
                 value: Renovate <renovate@layertwo.dev>
               RENOVATE_TOKEN:
