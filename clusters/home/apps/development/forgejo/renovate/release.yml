@@ -1,0 +1,89 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: renovate
+  namespace: forgejo
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      main:
+        type: cronjob
+        cronjob:
+          schedule: "0 5 * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          startingDeadlineSeconds: 3600
+          successfulJobsHistory: 1
+          failedJobsHistory: 3
+          backoffLimit: 0
+          activeDeadlineSeconds: 3600
+        containers:
+          main:
+            image:
+              repository: renovate/renovate
+              tag: 45.39.1
+              digest: sha256:5e7453bef0817962fcd2043a2f7a898bd21c182974b1f079708df7b01ad69141
+            env:
+              HOME:
+                value: /tmp
+              RENOVATE_PLATFORM:
+                value: forgejo
+              RENOVATE_ENDPOINT:
+                value: https://code.layertwo.dev/api/v1
+              RENOVATE_AUTODISCOVER:
+                value: "true"
+              RENOVATE_ONBOARDING:
+                value: "false"
+              RENOVATE_GIT_AUTHOR:
+                value: Renovate <renovate@layertwo.dev>
+              RENOVATE_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-renovate
+                    key: TOKEN
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              seccompProfile:
+                type: RuntimeDefault
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+    defaultPodOptions:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12021
+        runAsGroup: 12021
+        fsGroup: 12021
+        seccompProfile:
+          type: RuntimeDefault
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
