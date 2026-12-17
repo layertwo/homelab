@@ -42,6 +42,11 @@ spec:
               tag: 45.39.1
               digest: sha256:5e7453bef0817962fcd2043a2f7a898bd21c182974b1f079708df7b01ad69141
             env:
+              GITHUB_COM_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-renovate
+                    key: GITHUB_COM_TOKEN
               HOME:
                 value: /tmp
               RENOVATE_PLATFORM:
