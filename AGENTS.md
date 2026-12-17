@@ -131,7 +131,6 @@ Python images built and published by CI (`ghcr.io/layertwo/<name>`, cosign-signe
 - `media-stack.md`, `home-automation.md`, `monitoring.md`, `authentication.md`
 - `step-ca.md`, `forgejo-ssh.md`, `ssh-jump.md`: Pocket ID SSH certificates and the jump host
 - `reticulum.md`: the Reticulum transport and propagation nodes
-- `plans/`: dated design/implementation plans (e.g. tunnels)
 
 ### Naming Conventions
 
