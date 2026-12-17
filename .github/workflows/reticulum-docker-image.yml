@@ -15,7 +15,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE: ghcr.io/layertwo/reticulum:latest
+  IMAGE: ghcr.io/layertwo/reticulum
 
 jobs:
 
@@ -30,6 +30,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    # The image ships one Reticulum release, so the rns pin in pyproject.toml is the tag.
+    - name: Read the pinned Reticulum version
+      id: version
+      run: |
+        version=$(sed -n 's/^ *"rns==\([0-9.]*\)",*/\1/p' containers/reticulum/pyproject.toml)
+        test -n "$version" || { echo "no rns pin in pyproject.toml" >&2; exit 1; }
+        echo "value=$version" >> "$GITHUB_OUTPUT"
 
     - name: Install cosign
       if: github.event_name != 'pull_request'
@@ -52,7 +60,7 @@ jobs:
       with:
         context: containers/reticulum
         push: ${{ github.event_name != 'pull_request' }}
-        tags: ${{ env.IMAGE }}
+        tags: ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
         # linux/amd64 only: all cluster nodes are amd64, matching kirocrew-opencode.
         cache-from: type=gha
         cache-to: type=gha,mode=max
@@ -60,6 +68,6 @@ jobs:
     - name: Sign the published Docker image
       if: ${{ github.event_name != 'pull_request' }}
       env:
-        IMAGE_REF: ${{ env.IMAGE }}
+        IMAGE_REF: ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
         DIGEST: ${{ steps.build-and-push.outputs.digest }}
       run: cosign sign --yes "${IMAGE_REF%%:*}@${DIGEST}"
