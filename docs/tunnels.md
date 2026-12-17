@@ -207,5 +207,4 @@ out. Visitors removed from gate groups lose access when the gate refreshes/reche
 | A script receives 401 instead of a browser redirect | The gate redirects HTML requests; non-browser API access to sites is not implemented |
 | An `ssh` dial receives 401 | The stored access token aged; `tunnel login`, then retry. A label that is unknown or not yours is an empty 403 instead |
 
-See the [deployment plan](plans/2026-10-10-tunnels-phase1-deployment-plan.md) and the
-[current application design](https://github.com/layertwo/tunnels/blob/mainline/docs/design.md).
+See the [current application design](https://github.com/layertwo/tunnels/blob/mainline/docs/design.md).
