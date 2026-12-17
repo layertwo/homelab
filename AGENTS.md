@@ -116,7 +116,7 @@ Flux source definitions:
 
 ### Custom Containers (`containers/`)
 
-Python images built and published by CI (`ghcr.io/layertwo/<name>:latest`, cosign-signed):
+Python images built and published by CI (`ghcr.io/layertwo/<name>`, cosign-signed; reticulum is tagged with the pinned Reticulum version, the others `:latest`):
 
 - **cloudflare-ddns**: setuptools project; console script `do-dns-update` updates a Cloudflare A record to the host's external IP. Source in `src/cloudflare_ddns/`, tests in `tests/`.
 - **oidc-saml-bridge**: Flask app served by gunicorn; bridges Pocket ID (OIDC) to AWS IAM Identity Center (SAML). Source in `src/oidc_saml_bridge/`.
