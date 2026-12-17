@@ -1,0 +1,7 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: unifi-port-forward
+  labels:
+    name: unifi-port-forward
