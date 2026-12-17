@@ -1,0 +1,73 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app unifi-port-forward
+  namespace: unifi-port-forward
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 15m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      main:
+        replicas: 1
+        annotations:
+          secret.reloader.stakater.com/reload: *app
+        serviceAccount:
+          identifier: *app
+        containers:
+          app:
+            image:
+              repository: ghcr.io/fiskhest/unifi-port-forward
+              # latest == 2026-08-27-6187918
+              tag: latest@sha256:3b5ef315de9bc1fd9e1fb2ebc784d2d913b99b61a7ef1be66ecc671856b5aafe
+            env:
+              UNIFI_ROUTER_IP: 172.31.0.1
+              UNIFI_SITE: default
+              UNIFI_USERNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: *app
+                    key: username
+              UNIFI_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: *app
+                    key: password
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      # app-template disables the token by default; the controller needs it.
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault

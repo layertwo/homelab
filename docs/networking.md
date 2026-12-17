@@ -63,6 +63,25 @@ Both instances:
 
 The custom Cloudflare DDNS container updates DNS records on Cloudflare with the current external IP address. This ensures that the homelab is accessible even when the external IP address changes.
 
+## Port Forwards
+
+Port forwards on the UniFi gateway are derived from Service annotations. The
+`unifi-port-forward` controller (`clusters/home/apps/network/unifi-port-forward/`)
+creates a rule for every Service carrying `unifi-port-forward.fiskhe.st/mapping`,
+targets the Service's current MetalLB IP, and deletes the rule when the Service goes.
+
+```yaml
+annotations:
+  unifi-port-forward.fiskhe.st/mapping: "rtsp,rtmp,hls"   # 1:1 WAN -> service port
+  unifi-port-forward.fiskhe.st/mapping: "9090:http"       # 9090 on WAN -> named port http
+```
+
+- Values are Service port names, `external:name` pairs, ranges (`27015-27020:game`), comma separated.
+- It only manages rules named `unifi-port-forward/<namespace>/<service>`. Hand-made rules such
+  as WAN 2222 → Stargate (172.31.0.33) are untouched.
+- Deleting an annotated Service blocks on a finalizer until the controller removes the rule.
+  If the controller is down, the forward stays open and the delete waits.
+
 ## Network Flow
 
 1. External requests come in through the router and are forwarded to the External Traefik instance (172.31.0.30)
