@@ -76,11 +76,12 @@ annotations:
   unifi-port-forward.fiskhe.st/mapping: "9090:http"       # 9090 on WAN -> named port http
 ```
 
-- Values are Service port names, `external:name` pairs, ranges (`27015-27020:game`), comma separated.
-- It only manages rules named `unifi-port-forward/<namespace>/<service>`. Hand-made rules such
-  as WAN 2222 → Stargate (172.31.0.33) are untouched.
-- Deleting an annotated Service blocks on a finalizer until the controller removes the rule.
-  If the controller is down, the forward stays open and the delete waits.
+- Values are Service port *names*, `external:name` pairs, ranges (`27015-27020:game`), comma
+  separated. A bare number is not a name and the controller rejects it.
+- It only manages rules it created, named `<namespace>/<service>:<portname>`. Hand-made rules
+  such as WAN 2222 → Stargate (172.31.0.33) are untouched.
+- Deleting an annotated Service blocks on a finalizer until the controller removes the rule,
+  usually within a minute. If the controller is down, the forward stays open and the delete waits.
 
 ## Network Flow
 
