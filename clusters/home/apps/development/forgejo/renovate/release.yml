@@ -51,7 +51,7 @@ spec:
               RENOVATE_AUTODISCOVER:
                 value: "true"
               RENOVATE_ONBOARDING:
-                value: "false"
+                value: "true"
               RENOVATE_GIT_AUTHOR:
                 value: Renovate <renovate@layertwo.dev>
               RENOVATE_TOKEN:
