@@ -1,0 +1,26 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rnsd-config
+  namespace: reticulum
+data:
+  config: |
+    [reticulum]
+    enable_transport = yes
+    # A torn-down listener is never reopened; exit so kubelet restarts the pod.
+    panic_on_interface_error = yes
+    respond_to_probes = yes
+
+    [logging]
+    loglevel = 4
+
+    [interfaces]
+      [[Hub]]
+        type = BackboneInterface
+        enabled = yes
+        mode = gateway
+        listen_on = 0.0.0.0
+        port = 4242
+        network_name = layertwo
+        passphrase = __IFAC_PASSPHRASE__

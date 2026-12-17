@@ -17,6 +17,7 @@ The homelab is a GitOps-managed Kubernetes cluster built with K3S, Flux CD, and 
 - [Tunnels](tunnels.md): Self-hosted ngrok-style tunnels behind Pocket ID, reached at `*.w.tunnels.layertwo.dev`
 - [step-ca](step-ca.md): Self-hosted CA issuing Pocket ID-backed short-lived SSH certificates
 - [Stargate](stargate.md): One certificate-authenticated SSH gateway for every SSH service, with step-ca certificates and Pocket ID group policy
+- [Reticulum](reticulum.md): Reticulum transport node and LXMF propagation node, reached over raw TCP at `1.rns.layertwo.dev` through MetalLB
 - [Backup Strategy](backup-strategy.md): Details about the backup strategy, including VolSync, CloudNative PG backups, and Cloudflare R2
 - [Forgejo SSH](forgejo-ssh.md): Pocket ID-backed short-lived SSH certificates for Git, reached through the gateway
 
