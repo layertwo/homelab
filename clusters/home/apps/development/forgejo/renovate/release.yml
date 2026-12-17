@@ -41,6 +41,36 @@ spec:
               repository: renovate/renovate
               tag: 45.39.1
               digest: sha256:5e7453bef0817962fcd2043a2f7a898bd21c182974b1f079708df7b01ad69141
+            command:
+              - /bin/bash
+              - -c
+            args:
+              - |
+                set -euo pipefail
+                # /user/repos only lists the bot's own repos, so page the instance-wide search API.
+                repos=$(node -e '
+                (async () => {
+                  const endpoint = process.env.RENOVATE_ENDPOINT;
+                  const headers = { Authorization: "token " + process.env.RENOVATE_TOKEN };
+                  const names = [];
+                  for (let page = 1; ; page++) {
+                    const res = await fetch(`${endpoint}/repos/search?limit=50&page=${page}`, { headers });
+                    if (!res.ok) throw new Error("search failed: " + res.status);
+                    const body = await res.json();
+                    const repos = body.data || [];
+                    for (const repo of repos) {
+                      if (!repo.mirror && !repo.archived && !repo.empty) names.push(repo.full_name);
+                    }
+                    if (repos.length < 50) break;
+                  }
+                  console.log(names.join(","));
+                })().catch((err) => {
+                  console.error(err.message);
+                  process.exit(1);
+                });
+                ')
+                export RENOVATE_REPOSITORIES="$repos"
+                exec renovate
             env:
               HOME:
                 value: /tmp
@@ -48,8 +78,6 @@ spec:
                 value: forgejo
               RENOVATE_ENDPOINT:
                 value: https://code.layertwo.dev/api/v1
-              RENOVATE_AUTODISCOVER:
-                value: "true"
               RENOVATE_ONBOARDING:
                 value: "false"
               RENOVATE_GIT_AUTHOR:
