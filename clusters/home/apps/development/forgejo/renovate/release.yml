@@ -95,7 +95,7 @@ spec:
       containerbase:
         type: emptyDir
         globalMounts:
-          - path: /opt/containerbase/data
+          - path: /opt/containerbase
       tmp:
         type: emptyDir
         globalMounts:
