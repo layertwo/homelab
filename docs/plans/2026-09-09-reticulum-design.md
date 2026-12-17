@@ -78,7 +78,7 @@ containers/reticulum/          # shared rnsd/lxmd image (uv, rns, lxmf)
   (`reticulum-lb`, external traffic), both on TCP 4242.
 - `reticulum-lb` annotations: `metallb.io/address-pool: external`,
   `unifi-port-forward.fiskhe.st/mapping: rns` (WAN TCP 4242 follows the Service IP),
-  `external-dns.alpha.kubernetes.io/hostname: 1.rns.layertwo.dev`, and
+  `external-dns.kubernetes.io/hostname: 1.rns.layertwo.dev`, and
   `layertwo.dev/publish: internal` (UniFi only: its target is the private LB IP, and Cloudflare's
   proxy cannot carry raw TCP, so public peers dial the WAN IP).
 

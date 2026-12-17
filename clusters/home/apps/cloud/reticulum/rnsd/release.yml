@@ -110,7 +110,7 @@ spec:
           metallb.io/address-pool: external
           # The controller follows the Service IP, so the address stays dynamic on purpose.
           unifi-port-forward.fiskhe.st/mapping: "rns"
-          external-dns.alpha.kubernetes.io/hostname: "1.rns.layertwo.dev"
+          external-dns.kubernetes.io/hostname: "1.rns.layertwo.dev"
           # internal only: the Service target is the private LB IP and Cloudflare's proxy
           # cannot carry raw TCP, so public peers use the forwarded WAN IP instead.
           layertwo.dev/publish: "internal"
