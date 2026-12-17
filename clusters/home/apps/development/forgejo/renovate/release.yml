@@ -91,6 +91,11 @@ spec:
         seccompProfile:
           type: RuntimeDefault
     persistence:
+      # golang and other tools are installed at runtime; the root fs is read-only.
+      containerbase:
+        type: emptyDir
+        globalMounts:
+          - path: /opt/containerbase/data
       tmp:
         type: emptyDir
         globalMounts:
