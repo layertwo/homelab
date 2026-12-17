@@ -8,6 +8,10 @@ rules:
     resources: ["services"]
     # update/patch carry the deletion finalizer that closes the forward.
     verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways"]
+    # The binary starts a Gateway controller unconditionally; it error-loops without this.
+    verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["nodes"]
     verbs: ["get", "list", "watch"]
