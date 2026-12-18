@@ -1,0 +1,75 @@
+name: marimohub
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "mainline" ]
+    paths:
+      - containers/marimohub/**
+      - .github/workflows/marimohub-docker-image.yml
+  pull_request:
+    branches: [ "mainline" ]
+    paths:
+      - containers/marimohub/**
+      - .github/workflows/marimohub-docker-image.yml
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/layertwo/marimohub
+
+jobs:
+
+  package:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/mainline' || github.event_name == 'workflow_dispatch'
+
+    permissions:
+          contents: read
+          packages: write
+          id-token: write
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Read the pinned marimohub version
+      id: version
+      run: |
+        version=$(sed -n 's|^FROM ghcr.io/marimo-team/marimohub:\([0-9][0-9.]*\)@sha256:.*|\1|p' containers/marimohub/Dockerfile)
+        test -n "$version" || { echo "no marimohub version pin in Dockerfile" >&2; exit 1; }
+        echo "value=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Install cosign
+      if: github.event_name != 'pull_request'
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Log into registry ${{ env.REGISTRY }}
+      if: github.event_name != 'pull_request'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push Docker image
+      id: build-and-push
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: containers/marimohub
+        platforms: linux/amd64
+        push: ${{ github.event_name != 'pull_request' }}
+        tags: |
+          ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
+          ${{ env.IMAGE }}:latest
+        # linux/amd64 only: all cluster nodes are amd64.
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+    - name: Sign the published Docker image
+      if: ${{ github.event_name != 'pull_request' }}
+      env:
+        IMAGE_REF: ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
+        DIGEST: ${{ steps.build-and-push.outputs.digest }}
+      run: cosign sign --yes "${IMAGE_REF%%:*}@${DIGEST}"
