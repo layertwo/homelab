@@ -39,6 +39,10 @@ spec:
       create: false
       claimName: gitea-shared-storage-nfs
 
+    # "Always" re-chmods the NFS volume on remount; the SSH signing key becomes 0660 and git rejects it.
+    podSecurityContext:
+      fsGroupChangePolicy: OnRootMismatch
+
     # Merge scratch (a full checkout per merge) belongs on pod-local disk, not NFS.
     extraVolumes:
       - name: tmp
