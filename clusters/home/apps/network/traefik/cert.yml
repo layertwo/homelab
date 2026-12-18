@@ -4,6 +4,9 @@ metadata:
   name: wildcard-layertwo-dev
   namespace: traefik-system
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
   secretName: wildcard-layertwo-dev-tls
   dnsNames:
     - "layertwo.dev"
@@ -18,6 +21,9 @@ metadata:
   name: wildcard-internal-layertwo-dev
   namespace: traefik-system
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
   secretName: wildcard-internal-layertwo-dev-tls
   dnsNames:
     - "*.internal.layertwo.dev"
