@@ -5,6 +5,9 @@ metadata:
   name: tunnels-sites
   namespace: tunnels
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
   secretName: tunnels-sites-tls
   dnsNames:
     - "*.w.tunnels.layertwo.dev"
@@ -20,6 +23,9 @@ metadata:
   name: tunnels-ssh
   namespace: tunnels
 spec:
+  privateKey:
+    algorithm: ECDSA
+    size: 384
   secretName: tunnels-ssh-tls
   dnsNames:
     - ssh.tunnels.layertwo.dev
