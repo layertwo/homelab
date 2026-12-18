@@ -37,7 +37,7 @@ spec:
           saml-bridge:
             image:
               repository: ghcr.io/layertwo/oidc-saml-bridge
-              tag: latest@sha256:70ab7ef502b093915fe1ce20e4306ed9bc16933e1ebb1fe126cc59a1e164371f
+              tag: latest@sha256:cf61d498ab55fec22c508eb08bb270ae8854e18c9b1741abd4afdf3e29aa729d
             env:
               CERT_PATH: "/certs/saml.crt"
               KEY_PATH: "/certs/saml.key"
