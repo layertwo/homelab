@@ -43,7 +43,7 @@ spec:
           gateway:
             image:
               repository: ghcr.io/layertwo/kirocrew-opencode
-              tag: 0.15.0@sha256:b2c382123692e32194d330f48e572ce1e9fb3871fc5386cf137a445c435cc1a8
+              tag: 0.16.0@sha256:01ae85b98218e5d9f984ed46c0bbb01c3a04bb046d1a1dbe03ef48d93dc02ab1
             env:
               TZ: Etc/UTC
               HOME: /home/kirocrew
