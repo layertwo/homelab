@@ -45,7 +45,7 @@ spec:
           rnsd:
             image:
               repository: ghcr.io/layertwo/reticulum
-              tag: 1.6.2@sha256:a0cf762475704aaf133d8ea5ef46f193e8d14d7c93f74e5de950b610eb2c2029
+              tag: 1.6.2@sha256:198e0d1cfe37f02e6e7d8f7c40487fdd389d3bcc39c4fda0f6578580bead9526
             command:
               - /bin/sh
               - -c
