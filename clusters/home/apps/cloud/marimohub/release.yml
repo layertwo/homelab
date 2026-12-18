@@ -1,0 +1,61 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: marimohub
+  namespace: marimohub
+spec:
+  interval: 30m
+  timeout: 10m
+  chartRef:
+    kind: OCIRepository
+    name: marimohub
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    image:
+      repository: ghcr.io/layertwo/marimohub
+      tag: "0.7.8"
+
+    replicaCount: 2
+    maintenance:
+      enabled: true
+
+    ingress:
+      enabled: false
+
+    secrets:
+      existingSecret: secrets-marimohub
+
+    config:
+      MARIMOHUB_APP_BASE_URL: https://marimo.layertwo.dev
+      MARIMOHUB_STORAGE_BACKEND: s3
+      MARIMOHUB_STORAGE_S3_BUCKET: layertwo-dev-marimo
+      MARIMOHUB_STORAGE_S3_ENDPOINT: https://62eaebf5ed37822b342914fbdc45a08d.r2.cloudflarestorage.com
+      MARIMOHUB_STORAGE_S3_REGION: auto
+      MARIMOHUB_STORAGE_S3_FORCE_PATH_STYLE: "true"
+      MARIMOHUB_COMPUTE_BACKEND: kubernetes
+      MARIMOHUB_COMPUTE_IMAGE: ghcr.io/marimo-team/marimo-sandbox:py3.14-marimo0.26.1@sha256:799c58de9e0ac286971670f767ce7ffbacb12cd7c5d716eb40d7a601506e4235
+      MARIMOHUB_COMPUTE_KUBERNETES_NAMESPACE: marimo-kernels
+      MARIMOHUB_COMPUTE_KUBERNETES_SERVICE_ACCOUNT: marimo-kernel
+      MARIMOHUB_COMPUTE_KUBERNETES_RUN_AS_USER: "1000"
+      MARIMOHUB_COMPUTE_KUBERNETES_CPU: 500m
+      MARIMOHUB_COMPUTE_KUBERNETES_MEMORY: 1Gi
+      MARIMOHUB_COMPUTE_IDLE_TIMEOUT: 20m
+      MARIMOHUB_SESSION_IDLE_TIMEOUT_SECONDS: "1200"
+      MARIMOHUB_SANDBOX_EXPOSURE: proxy
+      MARIMOHUB_SANDBOX_PROXY_ACK_UNTRUSTED: "true"
+      MARIMOHUB_AUTH_BACKEND: oidc
+      MARIMOHUB_AUTH_OIDC_ISSUER: https://idp.layertwo.dev
+      MARIMOHUB_AUTH_OIDC_REDIRECT_URI: https://marimo.layertwo.dev/api/auth/callback
+      MARIMOHUB_AUTH_ALLOWED_EMAIL_DOMAINS: pm.me
+      MARIMOHUB_DEFAULT_ROLE: none
+      MARIMOHUB_PROJECT_CREATION: restricted
+      MARIMOHUB_MAX_SESSIONS_PER_USER: "4"

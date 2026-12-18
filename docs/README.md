@@ -14,6 +14,7 @@ The homelab is a GitOps-managed Kubernetes cluster built with K3S, Flux CD, and 
 - [Home Automation](home-automation.md): Details about the home automation setup, now largely moved off-cluster; the cluster only provides a thin passthrough to an external Home Assistant host
 - [Monitoring](monitoring.md): Information about the monitoring stack, including Gatus health checking and its PostgreSQL backend
 - [Authentication](authentication.md): Documentation for the authentication setup using Pocket ID
+- [Marimohub](marimohub.md): Personal marimo workspace, Pocket ID access, R2 state, and kernel limitations
 - [Tunnels](tunnels.md): Self-hosted ngrok-style tunnels behind Pocket ID, reached at `*.w.tunnels.layertwo.dev`
 - [step-ca](step-ca.md): Self-hosted CA issuing Pocket ID-backed short-lived SSH certificates
 - [Stargate](stargate.md): One certificate-authenticated SSH gateway for every SSH service, with step-ca certificates and Pocket ID group policy

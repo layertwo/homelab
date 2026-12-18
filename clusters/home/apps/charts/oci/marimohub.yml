@@ -1,0 +1,12 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: marimohub
+  namespace: flux-system
+spec:
+  interval: 15m
+  provider: generic
+  ref:
+    tag: 0.7.8
+  url: oci://ghcr.io/marimo-team/charts/marimohub
