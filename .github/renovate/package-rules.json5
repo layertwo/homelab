@@ -16,7 +16,7 @@
     {
       "description": ["Custom schedule for noisy packages"],
       "matchDatasources": ["docker", "helm"],
-      "matchPackagePatterns": ["cloudnative-pg", "kube-prometheus-stack"],
+      "matchPackagePatterns": ["cloudnative-pg", "kube-prometheus-stack", "renovate"],
       "schedule": ["on saturday"]
     },
     {
