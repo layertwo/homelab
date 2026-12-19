@@ -38,7 +38,7 @@ spec:
           server:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.3
+              tag: v4.0.0
             env: &env
               DB_HOSTNAME:
                 valueFrom:
@@ -112,7 +112,7 @@ spec:
           machine-learning:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3-cuda
+              tag: v4.0.0-cuda
             env:
               <<: *env
               TRANSFORMERS_CACHE: /cache
