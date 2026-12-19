@@ -182,6 +182,9 @@ spec:
         accessMode: ReadWriteMany
         size: 10Gi
         advancedMounts:
+          server:
+            server:
+              - path: /cache
           machine-learning:
             machine-learning:
               - path: /cache
