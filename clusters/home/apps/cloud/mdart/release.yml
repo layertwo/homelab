@@ -1,0 +1,89 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mdart
+  namespace: mdart
+spec:
+  interval: 30m
+  timeout: 5m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 15m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      annotations:
+        reloader.stakater.com/auto: "true"
+
+    controllers:
+      main:
+        type: deployment
+        strategy: Recreate
+        containers:
+          main:
+            image:
+              repository: ghcr.io/sethforprivacy/mdart
+              tag: 0.2.0
+            env:
+              TZ: Etc/UTC
+              MDART_BASE_URL: https://mdart.layertwo.dev
+              MDART_DB_BACKEND: postgres
+              MDART_DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: cnpg-mdart-app
+                    key: uri
+              MDART_OIDC_ISSUER: https://idp.layertwo.dev
+              MDART_TRUST_PROXY: "true"
+            envFrom:
+              - secretRef:
+                  name: secrets-mdart
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &httpPort 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *httpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+
+    service:
+      main:
+        controller: main
+        ports:
+          http:
+            enabled: true
+            primary: true
+            port: *httpPort
+            protocol: HTTP
