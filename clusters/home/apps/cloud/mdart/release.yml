@@ -32,7 +32,9 @@ spec:
     controllers:
       main:
         type: deployment
-        strategy: Recreate
+        # app-template defaults to Recreate; two replicas roll one at a time instead
+        strategy: RollingUpdate
+        replicas: 2
         containers:
           main:
             image:
