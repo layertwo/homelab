@@ -36,7 +36,7 @@ spec:
             image:
               repository: ghcr.io/fiskhest/unifi-port-forward
               # latest == 2026-08-27-6187918
-              tag: latest@sha256:bc54d4704de41ed5dfa045aa4834cd7b42a779a29513e2e4c294cc815905a2da
+              tag: latest@sha256:cf8c982b379406b701e5d6c9c2e1f632d9afa7fde81136c3b4618b05530debb8
             env:
               UNIFI_ROUTER_IP: 172.31.0.1
               UNIFI_SITE: default
