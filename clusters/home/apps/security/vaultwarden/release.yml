@@ -28,7 +28,7 @@ spec:
     image:
       registry: ghcr.io
       repository: dani-garcia/vaultwarden
-      tag: 1.37.5
+      tag: 1.38.0
 
     extraVolumes:
       - name: vaultwarden-rsa-key
