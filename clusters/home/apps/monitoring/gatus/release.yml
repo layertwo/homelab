@@ -108,6 +108,34 @@ spec:
               send-on-resolved: true
               description: "umpteenth is down"
 
+        - name: mdart
+          group: external
+          url: https://mdart.layertwo.dev/healthz
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "mdart is down"
+
+        - name: marimo
+          group: external
+          url: https://marimo.layertwo.dev
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "marimo is down"
+
         - name: layertwo.dev
           group: external
           url: https://www.layertwo.dev
@@ -280,6 +308,20 @@ spec:
               send-on-resolved: true
               description: "goldilocks is down"
 
+        - name: grafana
+          group: infrastructure
+          url: https://grafana.layertwo.dev/api/health
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "grafana is down"
+
         - name: truenas
           group: storage
           url: https://sunbeam.layertwo.dev
@@ -341,6 +383,21 @@ spec:
               success-threshold: 2
               send-on-resolved: true
               description: "garage is down"
+
+        # Admin UI sits behind auth: 401 means up, 200 would mean the gate is off.
+        - name: garage-admin
+          group: storage
+          url: https://garage-admin.layertwo.dev
+          interval: 1m
+          conditions:
+            - "[STATUS] == 401"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "garage admin UI is down or unauthenticated"
 
         - name: traefik-internal
           group: infrastructure
