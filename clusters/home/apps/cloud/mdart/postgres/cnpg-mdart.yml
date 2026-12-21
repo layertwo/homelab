@@ -1,0 +1,29 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cnpg-mdart
+  namespace: mdart
+spec:
+  instances: 1
+  primaryUpdateStrategy: unsupervised
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  enableSuperuserAccess: true
+  postgresql:
+    parameters:
+      wal_compression: zstd
+      # Archive WAL even while idle, so PITR recovery point stays current.
+      archive_timeout: "300s"
+  storage:
+    storageClass: sunbeam-nfs-csi
+    size: 2Gi
+  bootstrap:
+    initdb:
+      database: mdart
+      owner: mdart
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: cloudnativepg-r2
+        serverName: mdart
