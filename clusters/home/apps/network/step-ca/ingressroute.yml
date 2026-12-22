@@ -5,10 +5,11 @@ metadata:
   name: step-ca
   namespace: step-ca
   annotations:
-    external-dns.kubernetes.io/hostname: ca.layertwo.dev
-    external-dns.kubernetes.io/target: proxy-internal.layertwo.dev
-    layertwo.dev/publish: internal
-    kubernetes.io/ingress.class: internal
+    external-dns.kubernetes.io/hostname: "ca.layertwo.dev"
+    external-dns.kubernetes.io/target: "proxy-external.layertwo.dev"
+    external-dns.kubernetes.io/cloudflare-proxied: "false"
+    layertwo.dev/publish: "all"
+    kubernetes.io/ingress.class: external
 spec:
   entryPoints:
     - websecure

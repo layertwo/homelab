@@ -6,7 +6,7 @@ A self-hosted Smallstep certificate authority in the `step-ca` namespace. It iss
 
 `https://ca.layertwo.dev`
 
-It is currently published only through the internal Traefik instance and internal DNS, so clients must be on the LAN or VPN. To migrate it later, switch the IngressRoute to the external class and publish it through Cloudflare.
+Published through the external Traefik instance, by both public and internal DNS. The Cloudflare record is DNS-only (`cloudflare-proxied: "false"`): a proxied record would terminate TLS at Cloudflare's edge and serve a publicly trusted certificate instead of step-ca's.
 
 Traefik passes TLS through to step-ca, which serves a certificate from its own intermediate. There is no publicly trusted certificate on this endpoint: `step` verifies it against the CA root pinned in `defaults.json`, and browsers/plain `curl` will reject it unless they trust that root.
 
