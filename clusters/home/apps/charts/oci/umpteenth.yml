@@ -8,5 +8,5 @@ spec:
   interval: 15m
   provider: generic
   ref:
-    tag: 0.7.0
+    tag: 0.8.0
   url: oci://ghcr.io/stonith404/charts/umpteenth
