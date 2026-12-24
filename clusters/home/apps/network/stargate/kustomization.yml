@@ -8,4 +8,5 @@ resources:
   - secrets-stargate.sops.yml
   - secrets-host-key.sops.yml
   - release.yml
+  - networkpolicy.yml
   - dnsendpoints.yml
