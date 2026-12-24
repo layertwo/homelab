@@ -35,7 +35,7 @@ spec:
           pocket-id:
             image:
               repository: ghcr.io/pocket-id/pocket-id
-              tag: v3.3.0
+              tag: v3.4.0
             env:
               APP_URL: "https://idp.layertwo.dev"
               APP_NAME: "layertwo"
