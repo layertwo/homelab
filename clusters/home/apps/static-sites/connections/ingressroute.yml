@@ -1,0 +1,26 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: connections-layertwo
+  namespace: static-sites
+  annotations:
+    external-dns.kubernetes.io/hostname: "connections.layertwo.dev"
+    external-dns.kubernetes.io/target: "proxy-external.layertwo.dev"
+    layertwo.dev/publish: "all"
+    cert-manager.io/cluster-issuer: letsencrypt-prod-dns
+    kubernetes.io/ingress.class: external
+spec:
+  entryPoints:
+    - websecure
+  routes:
+  - match: Host(`connections.layertwo.dev`)
+    kind: Rule
+    middlewares:
+    - name: compress
+      namespace: garage
+    services:
+    - name: garage-truenas
+      namespace: garage
+      port: web
+      serversTransport: garage-transport
