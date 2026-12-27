@@ -1,0 +1,10 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-lapi-acquisition
+  namespace: traefik-system
+data:
+  # The LAPI reads no logs, but refuses to start with no datasource configured.
+  acquis.yaml: |
+    {"source": "file", "filename": "/does/not/exist", "labels": {"type": "syslog"}}
