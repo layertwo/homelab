@@ -36,7 +36,7 @@ spec:
             dependsOn: port-forward
             image:
               repository: ghcr.io/home-operations/qbittorrent
-              tag: 5.3.1
+              tag: 5.3.2
             env:
               TZ: Etc/UTC
               # Only QBT_<CLI_OPTION_NAME> vars work. Save paths, network interface and WebUI
