@@ -5,7 +5,7 @@ metadata:
   name: cnpg-grafana
   namespace: monitoring
 spec:
-  instances: 1
+  instances: 2
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   enableSuperuserAccess: false
   postgresql:
