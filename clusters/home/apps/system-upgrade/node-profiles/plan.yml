@@ -28,3 +28,5 @@ spec:
         chroot /host apparmor_parser -r /etc/apparmor.d/kirocrew-userns
         install -D -m 0644 /profiles/99-zz-kirocrew-userns.conf /host/etc/sysctl.d/99-zz-kirocrew-userns.conf
         chroot /host sysctl -p /etc/sysctl.d/99-zz-kirocrew-userns.conf
+        install -D -m 0644 /profiles/99-inotify.conf /host/etc/sysctl.d/99-inotify.conf
+        chroot /host sysctl -p /etc/sysctl.d/99-inotify.conf
