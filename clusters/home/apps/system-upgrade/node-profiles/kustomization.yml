@@ -12,3 +12,4 @@ secretGenerator:
       - kirocrew-userns
       - kirocrew-seccomp.json
       - 99-zz-kirocrew-userns.conf
+      - 99-inotify.conf
