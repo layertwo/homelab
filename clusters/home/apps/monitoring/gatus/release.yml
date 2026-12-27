@@ -590,6 +590,22 @@ spec:
               send-on-resolved: true
               description: "vaultwarden is down"
 
+        # The Traefik bouncer keeps replaying its last decision set when the
+        # LAPI dies: no alert, and a stale ban blocks real clients.
+        - name: crowdsec-lapi
+          group: security
+          url: http://crowdsec-service.traefik-system.svc.cluster.local:8080/health
+          interval: 1m
+          conditions:
+            - "[STATUS] == 200"
+          alerts:
+            - type: pushover
+              enabled: true
+              failure-threshold: 3
+              success-threshold: 2
+              send-on-resolved: true
+              description: "crowdsec LAPI is down"
+
         - name: nextcloud
           group: nextcloud
           url: https://cloud.layertwo.dev/status.php
