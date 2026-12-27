@@ -40,6 +40,16 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
+      # The LAPI parses acquisition config even with the agent disabled; this
+      # pins the file so the copy on the config PVC cannot drift.
+      extraVolumes:
+        - name: acquis
+          configMap:
+            name: crowdsec-lapi-acquisition
+      extraVolumeMounts:
+        - name: acquis
+          mountPath: /etc/crowdsec_data/acquis.yaml
+          subPath: acquis.yaml
 
     agent:
       acquisition:
