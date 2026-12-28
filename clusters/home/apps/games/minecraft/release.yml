@@ -35,14 +35,15 @@ spec:
 
     image:
       repository: itzg/minecraft-server
-      # pinned release, not the rolling java21 tag; Minecraft 1.21 targets Java 21
-      tag: 2026.12.1-java21
+      # pinned release; Minecraft 26.x refuses to boot on anything older than Java 25
+      tag: 2026.12.1-java25
       pullPolicy: IfNotPresent
 
     minecraftServer:
       eula: "TRUE"
       type: PAPER
-      version: LATEST
+      # pinned like the image; LATEST silently moves to a major that needs a newer Java
+      version: "26.3"
       memory: 4G
       serviceType: ClusterIP
       servicePort: 25565
