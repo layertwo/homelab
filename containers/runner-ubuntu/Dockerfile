@@ -6,7 +6,7 @@ ARG AWSCLI_VERSION=2.44.8
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG KUBECTL_VERSION=v1.38.0
 # renovate: datasource=github-releases depName=helm/helm
-ARG HELM_VERSION=v3.22.2
+ARG HELM_VERSION=v4.3.3
 # renovate: datasource=github-releases depName=mikefarah/yq
 ARG YQ_VERSION=v4.55.1
 
