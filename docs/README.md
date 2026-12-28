@@ -21,6 +21,7 @@ The homelab is a GitOps-managed Kubernetes cluster built with K3S, Flux CD, and 
 - [Reticulum](reticulum.md): Reticulum transport node and LXMF propagation node, reached over raw TCP at `1.rns.layertwo.dev` through MetalLB
 - [Backup Strategy](backup-strategy.md): Details about the backup strategy, including VolSync, CloudNative PG backups, and Cloudflare R2
 - [Forgejo SSH](forgejo-ssh.md): Pocket ID-backed short-lived SSH certificates for Git, reached through the gateway
+- [Runner Ubuntu image](runner-ubuntu.md): Job image for the Forgejo runner, its labels, and what it adds to the catthehacker base
 
 Other core apps without dedicated docs pages yet:
 
