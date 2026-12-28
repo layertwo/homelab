@@ -1,0 +1,86 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: minecraft
+  namespace: games
+spec:
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: minecraft
+      version: 5.4.2
+      sourceRef:
+        kind: HelmRepository
+        name: itzg
+        namespace: flux-system
+      interval: 15m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # mc-router scales this to zero; the StatefulSet name must match the Service name
+    workloadAsStatefulSet: true
+    # omits replicas, so a scale-to-zero survives the next Helm upgrade
+    autoscaled: true
+
+    # the world save has to finish before the pod is killed
+    terminationGracePeriodSeconds: 120
+
+    image:
+      repository: itzg/minecraft-server
+      # pinned release, not the rolling java21 tag; Minecraft 1.21 targets Java 21
+      tag: 2026.12.1-java21
+      pullPolicy: IfNotPresent
+
+    minecraftServer:
+      eula: "TRUE"
+      type: PAPER
+      version: LATEST
+      memory: 4G
+      serviceType: ClusterIP
+      servicePort: 25565
+      whitelist: "layertwo"
+      ops: "layertwo"
+
+    # keeps whitelist.json in step with the values above; in-game /whitelist add is lost on restart
+    extraEnv:
+      EXISTING_WHITELIST_FILE: synchronize
+
+    # mc-router finds this server by annotation; players hit the router, not this Service
+    serviceAnnotations:
+      mc-router.itzg.me/defaultServer: "true"
+      # a cold boot loads the world from NFS before the player is let in
+      mc-router.itzg.me/autoScaleWaitTimeout: 5m
+
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+
+    # first boot downloads Paper and generates the world; liveness waits for this
+    startupProbe:
+      enabled: true
+      failureThreshold: 60
+      periodSeconds: 10
+
+    # 1Gi above the 4G heap for JVM overhead
+    resources:
+      requests:
+        cpu: 500m
+        memory: 4Gi
+      limits:
+        memory: 5Gi
+
+    persistence:
+      # NFS keeps the world across node loss; local-path is faster if saves cause lag spikes
+      storageClass: sunbeam-nfs-csi
+      dataDir:
+        enabled: true
+        Size: 20Gi
+        accessModes:
+          - ReadWriteOnce

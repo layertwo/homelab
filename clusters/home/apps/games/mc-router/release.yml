@@ -1,0 +1,65 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mc-router
+  namespace: games
+spec:
+  interval: 30m
+  timeout: 5m
+  chart:
+    spec:
+      chart: mc-router
+      version: 1.5.2
+      sourceRef:
+        kind: HelmRepository
+        name: itzg
+        namespace: flux-system
+      interval: 15m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    replicaCount: 1
+    deploymentStrategy:
+      type: Recreate
+
+    services:
+      minecraft:
+        type: LoadBalancer
+        port: 25565
+        annotations:
+          # external pool but no unifi-port-forward mapping, so no WAN rule exists; the record
+          # below goes only to UniFi DNS, which is the instance that accepts "internal"
+          metallb.io/address-pool: external
+          external-dns.kubernetes.io/hostname: mc.layertwo.dev
+          layertwo.dev/publish: "internal"
+
+    # scale the server to zero when nobody is connected; needs a StatefulSet backend
+    minecraftRouter:
+      autoScale:
+        up:
+          enabled: true
+        down:
+          enabled: true
+          after: 10m
+
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
+
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
