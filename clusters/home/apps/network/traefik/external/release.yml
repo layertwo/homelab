@@ -109,7 +109,8 @@ spec:
 
     resources:
       requests:
-        cpu: 100m
+        # Idles at ~4m; 100m put the 80% HPA target below one photo upload.
+        cpu: 250m
         memory: 128Mi
       limits:
         memory: 512Mi
