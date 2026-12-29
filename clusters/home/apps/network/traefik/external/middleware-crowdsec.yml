@@ -14,6 +14,9 @@ spec:
       crowdsecLapiKey: "urn:k8s:secret:secrets-crowdsec:lapiKey"
       # Fail open: Traefik must keep serving while the LAPI is down or starting.
       streamStartupBlock: false
+      # One failed stream fetch must not 403 every client; the agent would
+      # parse those 403s as a scan and ban the client.
+      updateMaxFailure: -1
       # Trust Cloudflare to supply the client IP; the list must match
       # forwardedHeaders.trustedIPs in release.yml.
       forwardedHeadersTrustedIPs:
