@@ -238,7 +238,7 @@ Publish class is set per IngressRoute with the `layertwo.dev/publish` annotation
 
 ### Common Commands
 
-#### Python containers (setuptools: cloudflare-ddns, oidc-saml-bridge)
+#### Python containers (setuptools: cloudflare-ddns)
 
 ```bash
 cd containers/<name>
@@ -251,11 +251,15 @@ isort src/ tests/ # sort imports
 flake8            # lint
 ```
 
-#### Python containers (uv: reticulum)
+#### Python containers (uv: oidc-saml-bridge, reticulum)
 
 ```bash
-cd containers/reticulum
+cd containers/<name>
 uv sync --locked
+uv run --locked pytest      # 100% coverage gate
+uv run --locked black src/ tests/
+uv run --locked isort src/ tests/
+uv run --locked flake8
 ```
 
 #### Kubernetes & Flux
