@@ -69,7 +69,6 @@ AWS IAM Identity Center only supports SAML 2.0 for external identity providers, 
 | `SESSION_COOKIE_SECURE` | HTTPS-only cookies | No (default: `true`) |
 | `SESSION_COOKIE_HTTPONLY` | HttpOnly cookies | No (default: `true`) |
 | `SESSION_COOKIE_SAMESITE` | SameSite cookie policy | No (default: `Lax`) |
-| `DEBUG` | Enable debug mode | No (default: `false`) |
 
 ### Where to find the AWS values
 

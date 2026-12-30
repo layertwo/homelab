@@ -56,10 +56,6 @@ class ServiceProvider:
         return os.environ["SECRET_KEY"]
 
     @cached_property
-    def debug(self) -> bool:  # pragma: no cover
-        return os.environ.get("DEBUG", "false").lower() == "true"
-
-    @cached_property
     def session_cookie_secure(self) -> bool:
         return os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true"
 
