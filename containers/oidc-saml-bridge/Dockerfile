@@ -15,5 +15,6 @@ ENTRYPOINT ["gunicorn", \
     "--max-requests", "1000", \
     "--max-requests-jitter", "100", \
     "--access-logfile", "-", \
+    "--access-logformat", "%(h)s %(l)s %(u)s %(t)s \"%(m)s %(U)s %(H)s\" %(s)s %(b)s \"%(f)s\" \"%(a)s\"", \
     "--error-logfile", "-", \
     "oidc_saml_bridge.app:create_app()"]

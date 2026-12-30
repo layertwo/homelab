@@ -190,14 +190,3 @@ def create_app(service_provider: Optional[ServiceProvider] = None) -> Flask:
         )
 
     return app
-
-
-def main() -> None:  # pragma: nocover
-    """Entry point for the application."""
-    service_provider = ServiceProvider()
-    app = create_app(service_provider=service_provider)
-    app.run(host="0.0.0.0", port=8080, debug=service_provider.debug)
-
-
-if __name__ == "__main__":  # pragma: nocover
-    main()

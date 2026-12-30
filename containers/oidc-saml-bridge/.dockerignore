@@ -9,6 +9,8 @@ venv
 build
 dist
 tests
+htmlcov
+coverage.xml
 .git
 .gitignore
 README.md
