@@ -7,4 +7,5 @@ resources:
   - valkey/
   - app/
   - runner/
+  - cassette/
   - renovate/
