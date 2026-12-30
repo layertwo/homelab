@@ -136,16 +136,16 @@ openssl req -new -x509 -key saml.key -out saml.crt -days 365 \
 ## Development
 
 ```bash
-# Install dependencies
-pip install -e ".[dev]"
+# Install dependencies (uv is pinned to the image's version in the Dockerfile)
+uv sync --locked
 
 # Run linting
-black --check src tests
-isort --check-only src tests
-flake8 src tests
+uv run --locked black --check src tests
+uv run --locked isort --check-only src tests
+uv run --locked flake8 src tests
 
 # Run tests (100% coverage required)
-pytest
+uv run --locked pytest
 ```
 
 ## Security
