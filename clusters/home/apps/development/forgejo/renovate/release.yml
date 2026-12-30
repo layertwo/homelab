@@ -27,14 +27,16 @@ spec:
       main:
         type: cronjob
         cronjob:
-          schedule: "0 5 * * *"
+          schedule: "*/15 * * * *"
           timeZone: Etc/UTC
           concurrencyPolicy: Forbid
-          startingDeadlineSeconds: 3600
+          # must stay below the 15m interval, or a missed tick starts late and blocks the next
+          startingDeadlineSeconds: 240
           successfulJobsHistory: 1
           failedJobsHistory: 3
           backoffLimit: 0
-          activeDeadlineSeconds: 3600
+          # 5x the usual ~4m run; a hang then blocks one tick, not four
+          activeDeadlineSeconds: 1200
         containers:
           main:
             image:
