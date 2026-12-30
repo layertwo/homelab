@@ -1,0 +1,34 @@
+---
+# The bridge holds the SAML signing key, so only Traefik may reach it, and it
+# only ever needs DNS plus HTTPS to the OIDC issuer.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aws-sso-saml-bridge
+  namespace: pocket-id
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aws-sso-saml-bridge
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik-system
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    # Allow DNS resolution
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Allow HTTPS to the OIDC issuer (discovery, token, userinfo)
+    - ports:
+        - port: 443
+          protocol: TCP

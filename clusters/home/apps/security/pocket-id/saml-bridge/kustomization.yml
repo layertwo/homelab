@@ -5,3 +5,4 @@ resources:
   - secrets-saml-bridge.sops.yml
   - release.yml
   - ingressroute.yml
+  - networkpolicy.yml
