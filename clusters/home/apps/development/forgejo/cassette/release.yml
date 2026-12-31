@@ -39,7 +39,7 @@ spec:
                     name: secrets-forgejo-runner
                     key: CACHE_SECRET
               - name: S3_ENDPOINT
-                value: http://s3.layertwo.dev
+                value: https://s3.layertwo.dev
               - name: S3_REGION
                 value: garage
               - name: S3_BUCKET
