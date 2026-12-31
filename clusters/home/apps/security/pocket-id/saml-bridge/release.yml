@@ -41,6 +41,8 @@ spec:
             env:
               CERT_PATH: "/certs/saml.crt"
               KEY_PATH: "/certs/saml.key"
+              # gunicorn's control socket lives under $HOME, which is read-only
+              HOME: "/tmp"
             envFrom:
             - secretRef:
                 name: secrets-saml-bridge
@@ -76,6 +78,13 @@ spec:
                   initialDelaySeconds: 5
                   periodSeconds: 10
     defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       # Prefer a node without a replica, so one node failing doesn't stop both
       topologySpreadConstraints:
         - maxSkew: 1
@@ -99,6 +108,12 @@ spec:
         enabled: true
         type: secret
         name: secrets-saml-bridge
+        # Only the cert and key belong here; the rest of the secret stays out of the filesystem
+        items:
+          - key: saml.crt
+            path: saml.crt
+          - key: saml.key
+            path: saml.key
         globalMounts:
           - path: /certs
             readOnly: true
