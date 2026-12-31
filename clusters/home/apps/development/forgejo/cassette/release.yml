@@ -23,33 +23,47 @@ spec:
       strategy: rollback
       retries: 3
   values:
-    # One replica only: the cache is a bbolt DB with an exclusive lock, shared pods would crash-loop.
     controllers:
       cache:
-        pod:
-          annotations:
-            reloader.stakater.com/auto: "true"
+        replicas: 2
+        strategy: RollingUpdate
         containers:
           cache:
             image:
-              repository: code.forgejo.org/forgejo/runner
-              tag: 13.3.0
-            command:
-              - /bin/bash
-              - -c
-            args:
-              - |
-                exec forgejo-runner cache-server --dir /data --port 8080 --secret "$CACHE_SECRET"
+              repository: code.layertwo.dev/lucas/cassette
+              tag: v0.1.0
             env:
               - name: CACHE_SECRET
                 valueFrom:
                   secretKeyRef:
                     name: secrets-forgejo-runner
                     key: CACHE_SECRET
+              - name: S3_ENDPOINT
+                value: http://s3.layertwo.dev
+              - name: S3_REGION
+                value: garage
+              - name: S3_BUCKET
+                value: forgejo-cache
+              - name: S3_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-cassette-s3
+                    key: S3_ACCESS_KEY_ID
+              - name: S3_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: secrets-cassette-s3
+                    key: S3_SECRET_ACCESS_KEY
             probes:
+              liveness:
+                enabled: true
+                type: HTTP
+                path: /healthz
+                port: 8080
               readiness:
                 enabled: true
-                type: TCP
+                type: HTTP
+                path: /healthz
                 port: 8080
             securityContext:
               allowPrivilegeEscalation: false
@@ -63,21 +77,12 @@ spec:
                 type: RuntimeDefault
             resources:
               requests:
-                memory: 128Mi
+                memory: 32Mi
                 cpu: 10m
               limits:
-                memory: 2Gi
+                memory: 256Mi
     service:
       main:
         ports:
           http:
             port: 8080
-    persistence:
-      data:
-        # bbolt mmaps the file; NFS breaks locking and is slow.
-        type: persistentVolumeClaim
-        storageClass: local-path
-        accessMode: ReadWriteOnce
-        size: 10Gi
-        globalMounts:
-          - path: /data
