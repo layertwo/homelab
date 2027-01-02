@@ -1,5 +1,5 @@
 # renovate: datasource=docker depName=ghcr.io/catthehacker/ubuntu
-FROM ghcr.io/catthehacker/ubuntu:act-24.04@sha256:a264d48dcffe106e7a287f6959b7670606d34b451e3740c8121b64f90efdce2d
+FROM ghcr.io/catthehacker/ubuntu:act-24.04@sha256:bc929a97cd5219633c42c42e2ae659b6c9950941c66f6c36ec5c7a76165ed217
 
 # renovate: datasource=github-releases depName=aws/aws-cli
 ARG AWSCLI_VERSION=2.44.8
